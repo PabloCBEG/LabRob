@@ -32,6 +32,8 @@ Three.js está incluido en `vendor/` (sin CDN, funciona sin internet). Navegador
 | `examples/didactic/`, `examples/solutions/` | Programas de partida para los alumnos y soluciones del profesor |
 | `docs/` | Auditoría, arquitectura, guía del profesor, limitaciones |
 
+Resumen para otra IA: [ESQUEMA_PARA_IA](docs/ESQUEMA_PARA_IA.md)
+
 Documentación: [Auditoría](docs/AUDITORIA.md) · [Arquitectura](docs/ARQUITECTURA.md) ·
 [Guía del profesor](docs/GUIA_PROFESOR.md) · [Limitaciones y estado](docs/LIMITACIONES.md)
 
