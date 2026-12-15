@@ -90,7 +90,7 @@ export class Panels {
   _buildParams() {
     const groups = {}; for (const d of PARAM_DEFS) (groups[d.group] ||= []).push(d);
     let h = `<p class="hint">Cada valor indica su origen: <span class="badge codigo">código</span> de los .ino, <span class="badge fabricante">fabricante</span> hoja de datos, <span class="badge calibrado">calibrado</span> identificado indirectamente con telemetría real, <span class="badge estimado">estimado</span> deducido de la foto o por criterio de ingeniería, <span class="badge provisional">provisional</span> sin respaldo (medir en el robot real). Ningún valor es «medido» directamente todavía.</p>
-    <div class="param"><label for="profSel">Perfil de motor</label><select id="profSel"><option value="defecto">Por defecto (provisional)</option>${Object.values(PROFILES).map(p => `<option value="${p.id}">Calibrado con ${p.fuente}</option>`).join('')}</select><small>El perfil calibrado se ajustó con un solo experimento (ver docs/VALIDACION.md); no garantiza equivalencia física.</small></div>`;
+    <div class="param"><label for="profSel">Perfil de motor</label><select id="profSel"><option value="defecto">Por defecto (provisional)</option>${Object.values(PROFILES).map(p => `<option value="${p.id}">${p.nombre}</option>`).join('')}</select><small>El perfil calibrado se ajustó con un solo experimento (ver docs/VALIDACION.md); no garantiza equivalencia física.</small></div>`;
     for (const [g, list] of Object.entries(groups)) {
       h += `<div class="group-title">${g}</div>`;
       for (const d of list) {

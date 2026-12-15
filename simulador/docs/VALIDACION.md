@@ -57,3 +57,22 @@ Errores en cm. En datos1 (calibrado) la respuesta a escalón simulada concuerda 
 3. Registro de posición independiente (cinta métrica o vídeo) y de las intervenciones durante los ensayos.
 4. Repetir cada ensayo ≥3 veces para estimar dispersión.
 5. Conjunto de contraste separado (no usado para ajustar).
+
+## Fase 2: modelo dinámico frente a los datos
+Ajuste del modelo dinámico (`validation/fit_dinamico.mjs`, 3 parámetros: velocidad en vacío, par de Coulomb, masa efectiva; ≈170 s):
+vacío ≈ 159 rpm, τc ≈ 0.0019 N·m, masa efectiva ≈ 0.40 kg.
+
+| Caso | Perfil | MAE | Mediana | RMSE | Máx. |
+|---|---|---|---|---|---|
+| datos1 (ajuste) | cinemático calibrado | 2.56 | 1.0 | 7.30 | 80 |
+| datos1 (ajuste) | **dinámico calibrado** | 3.02 | 1.0 | 7.16 | 74 |
+| datos1 (ajuste) | dinámico sin calibrar (provisional) | 7.51 | 7.0 | 10.28 | 77 |
+| datos2 (contraste) | cinemático calibrado | 17.9 | 4.8 | 129 | 3160 |
+| datos2 (contraste) | dinámico calibrado | 516 | 622 | 569 | 2888 |
+| datos2 (contraste) | dinámico sin calibrar | 247 | 10.8 | 397 | 3160 |
+
+**Lectura:**
+- En la dirección longitudinal (datos1) el modelo dinámico alcanza la misma calidad que el cinemático **sin** necesitar una constante de tiempo de 0.5 s poco creíble: los parámetros son físicamente interpretables (159 rpm en vacío es plausible para un motor TT 1:48). No es una mejora de ajuste: es una mejora de interpretabilidad.
+- **El modelo dinámico NO generaliza a datos2 (guiñada).** `modo2.ino` corrige el ángulo φ con un pulso saturado a 255 en **una sola rueda** (`control(phi)` usa `setpoint = 100`, lo que satura la salida). El modelo cinemático apenas llega a actuar (su zona muerta y el redondeo a cm de la lectura dejan `phi == 0` casi siempre), pero con la zona muerta pequeña del dinámico las correcciones sí actúan y el robot simulado deriva en guiñada (≈ 28° en 20 s), mientras que el real permanece alineado.
+- Causa probable: la inercia y el rozamiento de guiñada (raspado de la rueda de apoyo, adherencia lateral) no están identificados — datos1 no excita la guiñada. Un ensayo de **respuesta de guiñada a un pulso de PWM en una sola rueda** (con registro de ángulo) lo resolvería.
+- Por tanto: el modelo dinámico es **útil para avance recto/frenado**; **no debe usarse todavía para análisis de giros** con parámetros por defecto. El predeterminado sigue siendo el cinemático.

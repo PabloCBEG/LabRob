@@ -19,8 +19,8 @@ Resultado de la auditoría (diciembre 2026). Prioridad = impacto en rigor físic
 | Fase | Contenido | Estado |
 |---|---|---|
 | 1 | Auditoría, replay contra datos reales, métricas, procedencia de parámetros, perfil calibrado | **hecha** (`docs/VALIDACION.md`) |
-| 2 | Especificación del modelo dinámico: estados (v, ω, ω_rueda), fuerzas, selector Cinemático/Dinámico/Experimental | pendiente |
-| 3 | Motor: dinámica longitudinal/rotacional, fricción de Coulomb+viscosa, deslizamiento, saturación, retardo de actuación, asimetrías; solo con parámetros identificables | pendiente |
+| 2 | Especificación e implementación del modelo dinámico (`MODELO_FISICO.md`), selector cinemático/dinámico, perfiles | **hecha**; guiñada sin validar |
+| 3 | Identificar guiñada y asimetrías (requiere ensayo de pulso en una rueda y encoders válidos); deslizamiento y retardo de actuación solo si los datos lo justifican | **bloqueada por datos** |
 | 4 | Electrónica independiente (módulo `src/electronics/`): PWM, L298N, pines, encoders, alimentación; sensor configurable (cono, ecos múltiples, interferencia) | pendiente |
 | 5 | Transpilador: punteros/referencias/structs/enum/sobrecarga con tests de equivalencia g++ | pendiente |
 | 6 | Visualización: encoders/indicadores, medidas, trayectorias, colisiones | pendiente |

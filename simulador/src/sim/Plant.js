@@ -2,11 +2,12 @@
 // Es una simulación CINEMÁTICA con motor de primer orden (sin dinámica de chasis ni deslizamiento).
 import { platformOutline } from './config.js';
 import { transformPoly, polysOverlap } from './geometry.js';
+import { stepDynamic, paramsFromConfig } from './dynamics.js';
 
 export class Plant {
   constructor(cfg, world) { this.cfg = cfg; this.world = world; this.reset({ x: 0, y: 0, th: 0 }); }
 
-  setConfig(cfg) { this.cfg = cfg; this._footprint = null; }
+  setConfig(cfg) { this.cfg = cfg; this._footprint = null; this._dynP = null; }
   get footprint() { return this._footprint || (this._footprint = platformOutline(this.cfg)); }
 
   reset(pose) {
@@ -19,6 +20,7 @@ export class Plant {
       L: { w: 0, ang: 0, cmd: 0, duty: 0, dir: 0, mode: 'libre', rpm: 0 },
     };
     this.v = 0; this.omega = 0;      // cm/s, rad/s
+    this.dyn = { v: 0, w: 0, tauR: 0, tauL: 0 };   // estado del modelo dinámico (SI)
     this.edges = { R: 0, L: 0 };     // flancos de encoder pendientes de entregar a la ISR
     this.edgeAcc = { R: 0, L: 0 };
     this.edgeTotal = { R: 0, L: 0 };
@@ -61,7 +63,8 @@ export class Plant {
   _step(dt) {
     const c = this.cfg, r = c.wheelRadius;
     this.t += dt;
-    for (const s of ['R', 'L']) {
+    if (c.model === 1) this._stepDynamic(dt);
+    else for (const s of ['R', 'L']) {
       const m = this.motors[s];
       const target = this._drive(s);
       m.cmd = target;
@@ -87,6 +90,7 @@ export class Plant {
       v = 0; om = 0;
       // la rueda patina/calado: se anula la velocidad para no seguir acumulando giro/encoder
       this.motors.R.w *= 0.2; this.motors.L.w *= 0.2;
+      this.dyn.v = 0; this.dyn.w = 0;
     } else {
       this.collided = false; this.blockedBy = null;
       p.x = nx; p.y = ny; p.th = nth;
@@ -101,6 +105,17 @@ export class Plant {
       const whole = Math.floor(this.edgeAcc[s]);
       if (whole > 0) { this.edges[s] += whole; this.edgeTotal[s] += whole; this.edgeAcc[s] -= whole; }
     }
+  }
+
+  /** Modelo dinámico (src/sim/dynamics.js): actualiza las velocidades de rueda a partir de las fuerzas */
+  _stepDynamic(dt) {
+    for (const s of ['R', 'L']) this._drive(s);   // actualiza modo/dirección/ciclo de trabajo de cada motor
+    const P = this._dynP || (this._dynP = paramsFromConfig(this.cfg));
+    const inp = { R: this.motors.R, L: this.motors.L };
+    const o = stepDynamic(this.dyn, P, inp, dt);
+    this.dyn.v = o.v; this.dyn.w = o.w; this.dyn.tauR = o.tauR; this.dyn.tauL = o.tauL;
+    this.motors.R.w = o.wR; this.motors.L.w = o.wL;
+    this.motors.R.cmd = o.tauR; this.motors.L.cmd = o.tauL;   // en el modelo dinámico 'cmd' guarda el par (N·m)
   }
 
   _collide(x, y, th) {

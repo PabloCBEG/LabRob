@@ -15,4 +15,17 @@ export const PERFIL_DATOS1 = {
     motorTau: { valor: 0.503, unidad: 's', origen: 'medido-indirecto', nota: 'absorbe también la inercia del chasis y el retardo del sensor/lazo' },
   },
 };
-export const PROFILES = { datos1: PERFIL_DATOS1 };
+
+// Modelo DINÁMICO ajustado con datos1 (validation/fit_dinamico.mjs). Tres parámetros identificables; el resto sigue provisional.
+// La masa ajustada (0.40 kg) es un parámetro efectivo: absorbe también el retardo del lazo y otras dinámicas no modeladas; NO es una medida de la masa real.
+export const PERFIL_DATOS1_DIN = {
+  id: 'datos1-dinamico', nombre: 'Dinámico calibrado con datos1.txt', fuente: 'datos1.txt', origen: 'calibrado',
+  config: { model: 1, motorNoLoadRpm: 159.47, motorFrictionTorque: 0.0019, robotMass: 0.3976, yawInertia: 0.00532 },
+  detalle: {
+    motorNoLoadRpm: { valor: 159.47, unidad: 'rpm', origen: 'medido-indirecto' },
+    motorFrictionTorque: { valor: 0.0019, unidad: 'N·m', origen: 'medido-indirecto', nota: 'correlacionado con la masa y con la tensión de batería' },
+    robotMass: { valor: 0.3976, unidad: 'kg', origen: 'medido-indirecto', nota: 'efectivo; pesar el robot real para contrastar' },
+  },
+};
+PERFIL_DATOS1.nombre = 'Cinemático calibrado con datos1.txt';
+export const PROFILES = { datos1: PERFIL_DATOS1, 'datos1-dinamico': PERFIL_DATOS1_DIN };

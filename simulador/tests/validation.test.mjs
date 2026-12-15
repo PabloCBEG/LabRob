@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { makeCase, replay, metrics } from '../validation/replay.mjs';
-import { PERFIL_DATOS1, PROFILES } from '../src/sim/profiles.js';
+import { PERFIL_DATOS1, PERFIL_DATOS1_DIN, PROFILES } from '../src/sim/profiles.js';
 import { Simulation } from '../src/sim/Simulation.js';
 import { PARAM_DEFS } from '../src/sim/config.js';
 
@@ -45,4 +45,15 @@ test('procedencia: todo parámetro declara un origen válido y ninguno se presen
   const ok = new Set(['codigo', 'fabricante', 'estimado', 'provisional', 'calibrado']);
   for (const d of PARAM_DEFS) assert.ok(ok.has(d.source), `${d.key}: ${d.source}`);
   assert.ok(!PARAM_DEFS.some(d => d.source === 'medido'));
+});
+
+test('datos1: el modelo dinámico calibrado iguala al cinemático calibrado (RMSE) sin recurrir a una τ de 0.5 s, y no hay regresión', () => {
+  const g = metrics(C1, replay(C1, PERFIL_DATOS1_DIN.config).simD).global, ref = informe.casos.datos1.perfiles['dinamico-calibrado(datos1)'].global;
+  assert.ok(g.rmse_cm <= ref.rmse_cm * 1.05 + 0.05 && g.mae_cm <= ref.mae_cm * 1.05 + 0.05, JSON.stringify(g));
+  assert.ok(g.rmse_cm < 8, `rmse ${g.rmse_cm}`);
+});
+
+test('datos2: la guiñada del modelo dinámico NO está validada (limitación documentada): el informe lo registra', () => {
+  const d2 = informe.casos.datos2.perfiles;
+  assert.ok(d2['dinamico-calibrado(datos1)'].global.mediana_abs_cm > d2['calibrado(datos1)'].global.mediana_abs_cm, 'si esto deja de cumplirse, actualizar VALIDACION.md');
 });

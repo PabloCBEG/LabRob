@@ -40,3 +40,6 @@ posición y apertura del sensor, y la rueda de apoyo. Todos están marcados en *
 `estimado` (foto o criterio de ingeniería) · `provisional` (sin respaldo). **Ningún parámetro es «medido» directamente todavía.**
 El perfil calibrado se ajustó con un único experimento y un modelo simple: ver `VALIDACION.md` (incluye discrepancias sin explicar: sobreimpulso real mayor y sensores discordantes).
 Hoja de ruta con el resto de fases: `HOJA_DE_RUTA.md`.
+
+## Modelo dinámico (fase 2)
+Disponible con `model = 1` o con el perfil `datos1-dinamico`. Validado solo en avance recto. **La guiñada no está validada** y con los parámetros actuales deriva en `modo2` (ver `VALIDACION.md`).
