@@ -1,6 +1,11 @@
 // Parámetros del robot y de los sensores. Unidades: cm, s, grados, µs (salvo que se indique).
-// Cada parámetro indica su ORIGEN: 'codigo' (extraído de los .ino), 'foto' (medido de la fotografía,
-// solo proporciones) o 'provisional' (no confirmado: valor típico del kit/hardware, configurable en la UI).
+// Cada parámetro indica su ORIGEN (nunca se presenta una estimación como medición):
+//  'medido'      medido directamente en el robot real (ninguno todavía: no hay mediciones directas disponibles)
+//  'calibrado'   identificado indirectamente a partir de telemetría real (ver src/sim/profiles.js, validation/)
+//  'codigo'      extraído de los .ino originales
+//  'fabricante'  hoja de datos / documentación del componente (HC-SR04, HardwareSerial de Arduino)
+//  'estimado'    deducido de la fotografía (proporciones) o de un criterio de ingeniería razonado
+//  'provisional' valor típico sin respaldo: hay que medirlo en el robot real
 
 export const PARAM_DEFS = [
   // --- cableado (extraído del código: idéntico en los 6 modos)
@@ -20,10 +25,10 @@ export const PARAM_DEFS = [
   { key: 'wheelRadius', label: 'Radio de rueda', unit: 'cm', value: 3.25, source: 'provisional', group: 'Mecánica', min: 2, max: 6, step: 0.05, note: 'Ruedas amarillas+neumático negro del kit TT habitual (Ø65 mm). No figura en el código.' },
   { key: 'wheelWidth', label: 'Ancho de rueda', unit: 'cm', value: 2.6, source: 'provisional', group: 'Mecánica', min: 1, max: 4, step: 0.1 },
   { key: 'track', label: 'Distancia entre ruedas (vía)', unit: 'cm', value: 13.5, source: 'provisional', group: 'Mecánica', min: 8, max: 22, step: 0.1, note: 'Estimada de la foto; medir en el robot real.' },
-  { key: 'chassisLength', label: 'Largo de la plataforma', unit: 'cm', value: 22, source: 'foto', group: 'Mecánica', min: 14, max: 32, step: 0.5, note: 'Proporción tomada de la foto; valor absoluto provisional.' },
-  { key: 'chassisWidthRear', label: 'Ancho plataforma (parte trasera)', unit: 'cm', value: 15, source: 'foto', group: 'Mecánica', min: 8, max: 24, step: 0.5 },
-  { key: 'chassisWidthFront', label: 'Ancho plataforma (parte delantera)', unit: 'cm', value: 11.5, source: 'foto', group: 'Mecánica', min: 6, max: 24, step: 0.5 },
-  { key: 'chassisCenterX', label: 'Desplazamiento del centro de la plataforma respecto al eje', unit: 'cm', value: 0.5, source: 'foto', group: 'Mecánica', min: -6, max: 6, step: 0.1 },
+  { key: 'chassisLength', label: 'Largo de la plataforma', unit: 'cm', value: 22, source: 'estimado', group: 'Mecánica', min: 14, max: 32, step: 0.5, note: 'Proporción tomada de la foto; valor absoluto provisional.' },
+  { key: 'chassisWidthRear', label: 'Ancho plataforma (parte trasera)', unit: 'cm', value: 15, source: 'estimado', group: 'Mecánica', min: 8, max: 24, step: 0.5 },
+  { key: 'chassisWidthFront', label: 'Ancho plataforma (parte delantera)', unit: 'cm', value: 11.5, source: 'estimado', group: 'Mecánica', min: 6, max: 24, step: 0.5 },
+  { key: 'chassisCenterX', label: 'Desplazamiento del centro de la plataforma respecto al eje', unit: 'cm', value: 0.5, source: 'estimado', group: 'Mecánica', min: -6, max: 6, step: 0.1 },
   { key: 'chassisHeight', label: 'Altura de la plataforma sobre el suelo', unit: 'cm', value: 4.0, source: 'provisional', group: 'Mecánica', min: 1, max: 8, step: 0.1 },
   { key: 'casterEnabled', label: 'Rueda/apoyo delantero (sin confirmar)', unit: '', value: 1, source: 'provisional', group: 'Mecánica', min: 0, max: 1, step: 1, note: 'En la foto no se ve. Un robot de 2 ruedas necesita un 3.er apoyo; el código no lo menciona.' },
   // --- motores
@@ -36,24 +41,24 @@ export const PARAM_DEFS = [
   // --- ultrasonidos (HC-SR04)
   { key: 'us.mount', label: 'Montaje de los sensores (0 = frontal, 1 = lateral derecho)', unit: '', value: 0, source: 'codigo', group: 'Ultrasonidos', min: 0, max: 1, step: 1, note: 'Modos 1-2: pared al frente (phi con 2 sensores en paralelo). Modos 3-4: pared a la derecha, sensores delantero/trasero (según los comentarios del código).' },
   { key: 'us.separation', label: 'Separación entre los dos sensores', unit: 'cm', value: 9.2, source: 'codigo', group: 'Ultrasonidos', min: 4, max: 16, step: 0.1, note: 'float distanciasensores = 9.2 (modos 2 y 3) / 10 (modo 4): el código no es consistente.' },
-  { key: 'us.forward', label: 'Posición del sensor hacia delante desde el eje', unit: 'cm', value: 10.5, source: 'foto', group: 'Ultrasonidos', min: 4, max: 16, step: 0.1 },
-  { key: 'us.height', label: 'Altura de los sensores sobre el suelo', unit: 'cm', value: 6.5, source: 'foto', group: 'Ultrasonidos', min: 2, max: 12, step: 0.1 },
+  { key: 'us.forward', label: 'Posición del sensor hacia delante desde el eje', unit: 'cm', value: 10.5, source: 'estimado', group: 'Ultrasonidos', min: 4, max: 16, step: 0.1 },
+  { key: 'us.height', label: 'Altura de los sensores sobre el suelo', unit: 'cm', value: 6.5, source: 'estimado', group: 'Ultrasonidos', min: 2, max: 12, step: 0.1 },
   { key: 'us.sideOffset', label: 'Distancia lateral al eje (montaje lateral)', unit: 'cm', value: 7, source: 'provisional', group: 'Ultrasonidos', min: 3, max: 12, step: 0.1 },
   { key: 'us.leftEnabled', label: 'Sensor "izquierdo" instalado', unit: '', value: 1, source: 'codigo', group: 'Ultrasonidos', min: 0, max: 1, step: 1, note: 'El código lee 2 sensores; en la foto solo se ve uno (ver docs/AUDITORIA.md). Desmarcado: pulseIn() devuelve 0 tras 1 s.' },
-  { key: 'us.minRange', label: 'Alcance mínimo', unit: 'cm', value: 2, source: 'provisional', group: 'Ultrasonidos', note: 'Hoja de datos HC-SR04.' },
-  { key: 'us.maxRange', label: 'Alcance máximo', unit: 'cm', value: 400, source: 'provisional', group: 'Ultrasonidos', min: 100, max: 600, step: 10, note: 'Hoja de datos HC-SR04.' },
-  { key: 'us.halfAngle', label: 'Semiángulo del haz', unit: '°', value: 7.5, source: 'provisional', group: 'Ultrasonidos', min: 2, max: 20, step: 0.5, note: 'Hoja de datos: ~15° totales.' },
+  { key: 'us.minRange', label: 'Alcance mínimo', unit: 'cm', value: 2, source: 'fabricante', group: 'Ultrasonidos', note: 'Hoja de datos HC-SR04.' },
+  { key: 'us.maxRange', label: 'Alcance máximo', unit: 'cm', value: 400, source: 'fabricante', group: 'Ultrasonidos', min: 100, max: 600, step: 10, note: 'Hoja de datos HC-SR04.' },
+  { key: 'us.halfAngle', label: 'Semiángulo del haz', unit: '°', value: 7.5, source: 'fabricante', group: 'Ultrasonidos', min: 2, max: 20, step: 0.5, note: 'Hoja de datos: ~15° totales.' },
   { key: 'us.maxIncidence', label: 'Ángulo máx. de incidencia con eco válido', unit: '°', value: 45, source: 'provisional', group: 'Ultrasonidos', min: 10, max: 80, step: 1, note: 'Más oblicuo: el eco rebota y no vuelve al sensor.' },
   { key: 'us.noise', label: 'Ruido de medición (σ)', unit: 'cm', value: 0.3, source: 'provisional', group: 'Ultrasonidos', min: 0, max: 5, step: 0.05, note: '0 = sensor ideal.' },
-  { key: 'us.soundSpeed', label: 'Velocidad del sonido', unit: 'm/s', value: 343.4, source: 'provisional', group: 'Ultrasonidos', min: 320, max: 360, step: 0.1, note: 'El código usa /58 (≈ 343.4 m/s): ligero sesgo de +0.5 %.' },
+  { key: 'us.soundSpeed', label: 'Velocidad del sonido', unit: 'm/s', value: 343.4, source: 'fabricante', group: 'Ultrasonidos', min: 320, max: 360, step: 0.1, note: 'El código usa /58 (≈ 343.4 m/s): ligero sesgo de +0.5 %.' },
   { key: 'us.triggerMinUs', label: 'Pulso TRIG mínimo para disparar', unit: 'µs', value: 4, source: 'provisional', group: 'Ultrasonidos', min: 1, max: 12, step: 1, note: 'Hoja de datos: 10 µs. El código genera pulsos de ~5 µs y el robot real mide: por eso se admite ≥4 µs.' },
   { key: 'us.burstUs', label: 'Retardo entre TRIG y ECHO', unit: 'µs', value: 450, source: 'provisional', group: 'Ultrasonidos', min: 100, max: 1500, step: 10 },
-  { key: 'us.noEchoUs', label: 'Duración de ECHO sin obstáculo', unit: 'µs', value: 38000, source: 'provisional', group: 'Ultrasonidos', note: 'Hoja de datos HC-SR04 (38 ms).' },
+  { key: 'us.noEchoUs', label: 'Duración de ECHO sin obstáculo', unit: 'µs', value: 38000, source: 'fabricante', group: 'Ultrasonidos', note: 'Hoja de datos HC-SR04 (38 ms).' },
   // --- procesador y comunicaciones
   { key: 'cpu.perStatement', label: 'Tiempo de CPU por sentencia', unit: 'µs', value: 8, source: 'provisional', group: 'Procesador', min: 0, max: 100, step: 1, note: 'ATmega2560 a 16 MHz con aritmética decimal por software. Afecta al periodo del bucle.' },
   { key: 'cpu.perCall', label: 'Tiempo de una llamada digitalWrite/analogWrite', unit: 'µs', value: 5, source: 'provisional', group: 'Procesador', min: 0, max: 20, step: 1 },
   { key: 'serial.baud', label: 'Velocidad Serial3 (Bluetooth)', unit: 'baud', value: 38400, source: 'codigo', group: 'Procesador', note: 'Serial3.begin(38400)' },
-  { key: 'serial.txBuffer', label: 'Búfer de transmisión', unit: 'bytes', value: 63, source: 'provisional', group: 'Procesador', note: 'HardwareSerial del Mega (64 B).' },
+  { key: 'serial.txBuffer', label: 'Búfer de transmisión', unit: 'bytes', value: 63, source: 'fabricante', group: 'Procesador', note: 'HardwareSerial del Mega (64 B).' },
 ];
 
 export function makeConfig(over = {}) {

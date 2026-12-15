@@ -2,7 +2,7 @@
 import { World } from './World.js';
 import { Plant } from './Plant.js';
 import { SimHal } from './SimHal.js';
-import { makeConfig } from './config.js';
+import { makeConfig, PARAM_DEFS } from './config.js';
 import { SketchRunner, CompileError } from '../runtime/SketchRunner.js';
 import { getScenario, SCENARIOS } from './scenarios.js';
 import { DEG } from './geometry.js';
@@ -27,6 +27,12 @@ export class Simulation {
   emit(ev, d) { if (ev === 'event') { this.events.push(d); if (this.events.length > 500) this.events.shift(); } for (const f of this.listeners[ev]) f(d); }
   get timeS() { return this.hal.t / 1e6; }
 
+  /** Aplica un perfil de parámetros (src/sim/profiles.js) y recuerda qué valores son 'calibrados' */
+  applyProfile(profile) {
+    this.srcOverride = {}; this.setConfig(profile ? profile.config : Object.fromEntries(PARAM_DEFS.filter(d => d.group === 'Motores').map(d => [d.key, d.value])));
+    if (profile) for (const k of Object.keys(profile.config)) this.srcOverride[k] = profile.origen;
+    this.profileId = profile ? profile.id : 'defecto'; this.reset();
+  }
   setConfig(partial) { Object.assign(this.cfg, partial); this.plant.setConfig(this.cfg); this.hal.setConfig(this.cfg); }
 
   loadScenario(idOrObj) {

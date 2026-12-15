@@ -34,3 +34,9 @@ posición y apertura del sensor, y la rueda de apoyo. Todos están marcados en *
 2. Foto vs. código: se simulan **dos** sensores (el código manda) y el robot se trata como Arduino Mega.
 3. Los bloques solo cubren movimiento, espera, distancia (sensor derecho/frontal), condicional y repetición; no sustituyen al editor de C++.
 4. La equivalencia física no se declara: solo traducción de código (g++) y plausibilidad cualitativa (datos1).
+
+## Procedencia de parámetros (taxonomía vigente)
+`codigo` (extraído de los .ino) · `fabricante` (hoja de datos) · `calibrado` (identificado indirectamente con telemetría real; perfil `datos1`) ·
+`estimado` (foto o criterio de ingeniería) · `provisional` (sin respaldo). **Ningún parámetro es «medido» directamente todavía.**
+El perfil calibrado se ajustó con un único experimento y un modelo simple: ver `VALIDACION.md` (incluye discrepancias sin explicar: sobreimpulso real mayor y sensores discordantes).
+Hoja de ruta con el resto de fases: `HOJA_DE_RUTA.md`.

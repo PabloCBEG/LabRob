@@ -1,5 +1,6 @@
 // Paneles de información: sensores, motores, variables, parámetros, retos, consola y osciloscopio.
 import { PARAM_DEFS } from '../sim/config.js';
+import { PROFILES } from '../sim/profiles.js';
 import { SCENARIOS } from '../sim/scenarios.js';
 
 const f = (v, d = 1) => (v == null || Number.isNaN(v) ? '—' : Number(v).toFixed(d));
@@ -88,12 +89,13 @@ export class Panels {
   /* ---- parámetros */
   _buildParams() {
     const groups = {}; for (const d of PARAM_DEFS) (groups[d.group] ||= []).push(d);
-    let h = `<p class="hint">Cada valor indica su origen: <span class="badge codigo">código</span> extraído de los .ino, <span class="badge foto">foto</span> proporción medida de la fotografía, <span class="badge provisional">provisional</span> sin confirmar (hay que medir el robot real).</p>`;
+    let h = `<p class="hint">Cada valor indica su origen: <span class="badge codigo">código</span> de los .ino, <span class="badge fabricante">fabricante</span> hoja de datos, <span class="badge calibrado">calibrado</span> identificado indirectamente con telemetría real, <span class="badge estimado">estimado</span> deducido de la foto o por criterio de ingeniería, <span class="badge provisional">provisional</span> sin respaldo (medir en el robot real). Ningún valor es «medido» directamente todavía.</p>
+    <div class="param"><label for="profSel">Perfil de motor</label><select id="profSel"><option value="defecto">Por defecto (provisional)</option>${Object.values(PROFILES).map(p => `<option value="${p.id}">Calibrado con ${p.fuente}</option>`).join('')}</select><small>El perfil calibrado se ajustó con un solo experimento (ver docs/VALIDACION.md); no garantiza equivalencia física.</small></div>`;
     for (const [g, list] of Object.entries(groups)) {
       h += `<div class="group-title">${g}</div>`;
       for (const d of list) {
         const isPin = d.key.startsWith('pin.');
-        h += `<div class="param"><label for="p_${d.key}">${esc(d.label)}<span class="badge ${d.source}">${d.source === 'codigo' ? 'código' : d.source}</span></label>
+        h += `<div class="param"><label for="p_${d.key}">${esc(d.label)}<span class="badge ${this.sim.srcOverride?.[d.key] || d.source}">${(() => { const o = this.sim.srcOverride?.[d.key] || d.source; return o === 'codigo' ? 'código' : o; })()}</span></label>
           <input type="number" id="p_${d.key}" data-key="${d.key}" value="${d.value}" ${d.step ? `step="${d.step}"` : ''} ${d.min != null ? `min="${d.min}"` : ''} ${d.max != null ? `max="${d.max}"` : ''} ${isPin ? 'disabled' : ''}>
           <small>${esc(d.unit ? d.unit + ' · ' : '')}${esc(d.note || '')}</small></div>`;
       }
@@ -101,7 +103,8 @@ export class Panels {
     h += `<div style="margin-top:10px"><button id="btnParamReset">Valores por defecto</button></div>`;
     this.el.params.innerHTML = h;
     this.el.params.addEventListener('change', e => { const k = e.target.dataset?.key; if (k) this.ui.setParam(k, parseFloat(e.target.value)); });
-    this.el.params.querySelector('#btnParamReset').onclick = () => this.ui.resetParams();
+    this.el.params.querySelector('#btnParamReset').onclick = () => { this.ui.resetParams(); this.sim.srcOverride = {}; this.el.params.querySelector('#profSel').value = 'defecto'; this._buildParams(); };
+    this.el.params.querySelector('#profSel').onchange = e => { this.sim.applyProfile(PROFILES[e.target.value] || null); this._buildParams(); this.el.params.querySelector('#profSel').value = this.sim.profileId; };
   }
   syncParams() { for (const d of PARAM_DEFS) { const i = this.el.params.querySelector(`[data-key="${d.key}"]`); if (i && document.activeElement !== i) i.value = this.sim.cfg[d.key]; } }
 
