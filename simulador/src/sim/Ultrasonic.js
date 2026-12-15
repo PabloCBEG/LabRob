@@ -11,7 +11,7 @@ export const RAYS = 9;
 
 /**
  * @returns {{status:string, trueDist:number|null, measDist:number|null, echoUs:number, rays:Array, origin:object, hit:object|null}}
- * status: 'ok' | 'sin_eco' (nada en alcance) | 'incidencia' (eco perdido por ángulo) | 'cerca' (< alcance mínimo)
+ * status: 'ok' | 'sin_eco' (nada en alcance) | 'incidencia' (eco perdido por ángulo) | 'cerca' (< alcance mínimo) | 'perdida' (lectura descartada por us.dropout)
  */
 export function measure(world, cfg, pose, mount, rand) {
   const c = Math.cos(pose.th), s = Math.sin(pose.th);
@@ -21,15 +21,20 @@ export function measure(world, cfg, pose, mount, rand) {
   const maxR = cfg['us.maxRange'], minR = cfg['us.minRange'];
   const rays = [];
   let best = null, anyHit = false;
-  for (let i = 0; i < RAYS; i++) {
-    const a = base + (RAYS === 1 ? 0 : -half + (2 * half * i) / (RAYS - 1));
+  const N = Math.max(1, Math.round(cfg['us.rays'] ?? RAYS));
+  for (let i = 0; i < N; i++) {
+    const a = base + (N === 1 ? 0 : -half + (2 * half * i) / (N - 1));
     const dx = Math.cos(a), dy = Math.sin(a);
     const h = world.raycast(ox, oy, dx, dy, maxR, cfg['us.height']);
     const ray = { ang: a, dist: h ? h.t : null, valid: false, x: ox + dx * (h ? h.t : maxR), y: oy + dy * (h ? h.t : maxR) };
     if (h) {
       anyHit = true;
       const inc = Math.acos(Math.min(1, Math.abs(h.nx * dx + h.ny * dy)));
-      ray.inc = inc; ray.valid = inc <= maxInc;
+      ray.inc = inc;
+      // Reflectividad del obstáculo (0..1, por defecto 1): eco válido si reflect·cos(inc) ≥ cos(maxInc).
+      // Con reflect=1 coincide exactamente con el criterio clásico inc ≤ maxInc.
+      const refl = h.obstacle && h.obstacle.reflect != null ? h.obstacle.reflect : 1;
+      ray.valid = refl * Math.cos(inc) >= Math.cos(maxInc) - 1e-12;
       if (ray.valid && (!best || h.t < best.t)) best = { ...h, ray };
     }
     rays.push(ray);
@@ -48,6 +53,11 @@ export function measure(world, cfg, pose, mount, rand) {
   } else if (anyHit) {
     out.status = 'incidencia';
     out.trueDist = rays.filter(r => r.dist != null).reduce((m, r) => Math.min(m, r.dist), Infinity);
+  }
+  // Lectura perdida aleatoria (interferencias, superficie absorbente): solo consume aleatorios si dropout>0.
+  const drop = cfg['us.dropout'] ?? 0;
+  if (drop > 0 && out.status === 'ok' && rand() < drop) {
+    out.status = 'perdida'; out.measDist = null; out.echoUs = cfg['us.noEchoUs'];
   }
   return out;
 }

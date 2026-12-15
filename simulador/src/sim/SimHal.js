@@ -3,7 +3,7 @@
 import { measure, mulberry32 } from './Ultrasonic.js';
 import { sensorMounts } from './config.js';
 
-const MEGA_PWM = new Set([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 44, 45, 46]);
+import { MEGA_PWM } from '../electronics/Board.js';
 const MEGA_INT = { 2: 0, 3: 1, 21: 2, 20: 3, 19: 4, 18: 5 };
 
 export class SimHal {

@@ -2,10 +2,12 @@
 // Es una simulación CINEMÁTICA con motor de primer orden (sin dinámica de chasis ni deslizamiento).
 import { platformOutline } from './config.js';
 import { transformPoly, polysOverlap } from './geometry.js';
+import { Board } from '../electronics/Board.js';
+import { bridgeState, sidePins } from '../electronics/L298N.js';
 import { stepDynamic, paramsFromConfig } from './dynamics.js';
 
 export class Plant {
-  constructor(cfg, world) { this.cfg = cfg; this.world = world; this.reset({ x: 0, y: 0, th: 0 }); }
+  constructor(cfg, world) { this.cfg = cfg; this.world = world; this.board = new Board(); this.reset({ x: 0, y: 0, th: 0 }); }
 
   setConfig(cfg) { this.cfg = cfg; this._footprint = null; this._dynP = null; }
   get footprint() { return this._footprint || (this._footprint = platformOutline(this.cfg)); }
@@ -13,8 +15,9 @@ export class Plant {
   reset(pose) {
     this.pose = { ...pose };
     this.start = { ...pose };
-    this.pin = {};                  // nivel lógico de cada pin
-    this.pwm = {};                  // ciclo de trabajo 0..255 de los pines con analogWrite
+    this.board.reset();
+    this.pin = this.board.pin;      // alias: nivel lógico de cada pin
+    this.pwm = this.board.pwm;      // alias: ciclo 0..255 de los pines con analogWrite
     this.motors = {
       R: { w: 0, ang: 0, cmd: 0, duty: 0, dir: 0, mode: 'libre', rpm: 0 },
       L: { w: 0, ang: 0, cmd: 0, duty: 0, dir: 0, mode: 'libre', rpm: 0 },
@@ -30,23 +33,15 @@ export class Plant {
   }
 
   /** Estado digital de un pin del Arduino */
-  setDigital(pin, v) { this.pin[pin] = v ? 1 : 0; delete this.pwm[pin]; }
-  setPwm(pin, v) { this.pwm[pin] = v; this.pin[pin] = v > 0 ? 1 : 0; }
+  setDigital(pin, v) { this.board.setDigital(pin, v); }
+  setPwm(pin, v) { this.board.setPwm(pin, v); }
 
-  _duty(pin) {
-    if (pin in this.pwm) return this.pwm[pin] / 255;
-    return this.pin[pin] ? 1 : 0;
-  }
   _drive(side) {
-    const p = k => this.cfg['pin.' + k];
-    const [en, inA, inB] = side === 'R' ? [p('ENA'), p('IN1'), p('IN2')] : [p('ENB'), p('IN3'), p('IN4')];
-    const a = this.pin[inA] ? 1 : 0, b = this.pin[inB] ? 1 : 0;
-    const duty = this._duty(en);
+    const st = bridgeState(this.board, ...sidePins(this.cfg, side));
     const m = this.motors[side];
-    m.duty = duty; m.pwmCmd = Math.round(duty * 255);
-    if (duty <= 0) { m.dir = 0; m.mode = 'libre'; return 0; }   // EN en bajo: rueda libre
-    if (a === b) { m.dir = 0; m.mode = 'freno'; return 0; }      // IN1=IN2: freno rápido del L298N
-    m.dir = a ? 1 : -1; m.mode = a ? 'adelante' : 'atrás';
+    m.duty = st.duty; m.pwmCmd = st.pwmCmd; m.dir = st.dir; m.mode = st.mode;
+    if (st.dir === 0) return 0;
+    const duty = st.duty;
     const dz = this.cfg.motorDeadzone / 255;
     const u = Math.max(0, (duty - dz) / (1 - dz));
     const gain = side === 'R' ? this.cfg.motorAsymR : 1;

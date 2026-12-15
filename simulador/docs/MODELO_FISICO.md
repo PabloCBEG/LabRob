@@ -61,3 +61,10 @@ en guiñada (`datos2`) **falla** (deriva), por falta de identificación de la in
 | Yaw: inercia de placa uniforme (0.0053 kg·m² con 0.9 kg), resistencia de guiñada 0.004 N·m | `config.js` | provisional / estimado |
 | Rodadura sin deslizamiento, sin asimetría de motores | modelo dinámico | simplificación; sin datos para refutarla |
 Ninguna se presenta como medida. Sustitúyanse al disponer de los ensayos de `VALIDACION.md`.
+
+## Fase 4: electrónica y sensor configurable
+
+- `src/electronics/Board.js`: estado lógico/PWM de los pines del Mega (sin dependencias de la interfaz); `Plant.pin/pwm` son alias suyos.
+- `src/electronics/L298N.js`: `bridgeState` traduce (EN, IN_A, IN_B) a adelante/atrás/freno/libre.
+- Sensor: `us.rays` (resolución angular del abanico, por defecto 9), `us.dropout` (probabilidad de lectura perdida, por defecto 0; estado `perdida`) y `reflect` por obstáculo (0..1; con 1 se reproduce el criterio clásico). Todos con valores por defecto que no cambian los resultados anteriores y marcados como `provisional`.
+- Pendiente: diafonía entre sensores, multieco y sag de batería con la corriente.

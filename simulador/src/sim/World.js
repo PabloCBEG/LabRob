@@ -12,7 +12,7 @@ export class World {
   add(o) {
     const ob = {
       id: o.id ?? `ob${_id++}`, kind: o.kind || 'box', x: o.x || 0, y: o.y || 0, w: o.w ?? 20, d: o.d ?? 20, r: o.r ?? 10, h: o.h ?? 20,
-      rot: o.rot || 0, color: o.color, label: o.label, fixed: !!o.fixed, patrol: o.patrol || null, _phase: 0, _x0: o.x || 0, _y0: o.y || 0,
+      rot: o.rot || 0, reflect: o.reflect, color: o.color, label: o.label, fixed: !!o.fixed, patrol: o.patrol || null, _phase: 0, _x0: o.x || 0, _y0: o.y || 0,
     };
     this.obstacles.push(ob); this._poly(ob); this.version++;
     return ob;
