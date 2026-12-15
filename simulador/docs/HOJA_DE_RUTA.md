@@ -31,3 +31,14 @@ Resultado de la auditoría (diciembre 2026). Prioridad = impacto en rigor físic
 
 ## Regla de avance
 No se añade complejidad física sin un experimento que la justifique (identificabilidad). Primero medir, luego modelar.
+
+## Estado al final de esta tanda (PR #2)
+
+| Fase | Estado |
+|---|---|
+| 4 Electrónica y sensor | Board/L298N separados de la GUI; sensor con rayos, reflectividad y lecturas perdidas. **Pendiente**: diafonía, multieco, caída de batería con la corriente |
+| 5 Transpilador | enum, referencias, arrays N-dim, sobrecarga y struct escalar (equivalencia g++). **Pendiente**: punteros, struct anidado/como parámetro |
+| 6 3D | Medición (2 clics), indicador de colisión, ejes. Los encoders no se dibujan: no se ven en la foto de referencia y no se inventan elementos |
+| 8 Depuración | Puntos de ruptura, bloque activo resaltado. **Pendiente**: puntos condicionales, depurar dentro de ISR |
+| 10 Laboratorios | Ruido, inercia/frenado, motores desiguales. **Pendiente (necesita datos)**: deslizamiento, pared con guiñada validada |
+| 10 Interfaz | Atajos (F5/F6/F7/F10/F11/?), preferencias persistentes. **Pendiente**: paneles reordenables y panel de propiedades |

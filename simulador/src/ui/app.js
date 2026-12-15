@@ -22,7 +22,7 @@ class App {
     this.panels = new Panels(this.sim, this);
     this.sim.on('breakpoints', l => this.editor.setBreakpoints(l));
     this.scope = new Scope($('scope'), this.sim, { onLine: n => { if (n > 0) this.editor.setActiveLine(n); } });
-    this._bindSim(); this._bindUi();
+    this._bindSim(); this._bindUi(); this._restorePrefs();
   }
 
   async init() {
@@ -123,11 +123,26 @@ class App {
     };
     window.addEventListener('keydown', e => {
       if (e.target.matches('input,textarea,select')) return;
+      if (e.key === 'F6') { e.preventDefault(); $('btnStop').click(); }
+      if (e.key === 'F11') { e.preventDefault(); $('btnLoop').click(); }
+      if (e.key === 'F7') { e.preventDefault(); $('btnPause').click(); }
+      if (e.key === '?') this.log.sys('info', 'Atajos: F5 ejecutar · F7 pausar · F10 una sentencia · F11 una iteración de loop() · F6 parar · clic en el margen del editor: punto de ruptura · Mayús+clic en el osciloscopio: cursor B · Supr borra el obstáculo · Q/E giran el obstáculo.');
       if (e.key === 'F5') { e.preventDefault(); $('btnRun').click(); } if (e.key === 'F10') { e.preventDefault(); $('btnStep').click(); }
       if ((e.key === 'Delete' || e.key === 'Backspace') && this.scene.selectedObstacle) this.deleteSelected();
       if ((e.key === 'q' || e.key === 'e') && this.scene.selectedObstacle) { const o = this.sim.world.get(this.scene.selectedObstacle); this.sim.world.rotate(o.id, o.rot + (e.key === 'q' ? 15 : -15)); this.refreshObstacleFields(o.id); }
     });
     this.scene.renderer.domElement.addEventListener('dblclick', () => { /* reservado */ });
+  }
+
+  /** Preferencias de interfaz persistentes (localStorage): velocidad, opciones de vista y modo. */
+  _restorePrefs() {
+    const KEY = 'labrob.ui.v1', ids = ['chkFollow', 'chkLabels', 'chkBeams', 'chkTrail'];
+    let pref = {}; try { pref = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* sin almacenamiento */ }
+    if (pref.speed && [...$('speedSel').options].some(o => o.value === String(pref.speed))) { $('speedSel').value = pref.speed; $('speedSel').onchange({ target: $('speedSel') }); }
+    for (const id of ids) if (typeof pref[id] === 'boolean' && $(id).checked !== pref[id]) { $(id).checked = pref[id]; $(id).onchange({ target: $(id) }); }
+    if (pref.mode) $('modeSeg').querySelector(`[data-mode="${pref.mode}"]`)?.click();
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ speed: $('speedSel').value, mode: $('modeSeg').querySelector('.on')?.dataset.mode, ...Object.fromEntries(ids.map(i => [i, $(i).checked])) })); } catch { /* */ } };
+    $('speedSel').addEventListener('change', save); $('modeSeg').addEventListener('click', () => setTimeout(save, 0)); ids.forEach(i => $(i).addEventListener('change', save));
   }
 
   addObstacle(kind) {
