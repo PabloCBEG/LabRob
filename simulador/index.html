@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>LabRob · Simulador 3D del robot móvil</title>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><span class="logo">◈</span><div><b>LabRob</b><small>Simulador 3D · robot móvil diferencial</small></div></div>
+    <div class="group">
+      <label class="sel"><span>Escenario</span><select id="scenarioSel"></select></label>
+      <label class="sel"><span>Programa</span><select id="exampleSel"></select></label>
+    </div>
+    <div class="group controls">
+      <button id="btnRun" class="primary" title="Ejecutar (F5)">▶ Ejecutar</button>
+      <button id="btnPause" title="Pausar">⏸ Pausa</button>
+      <button id="btnStep" title="Una sentencia (F10)">⤵ Paso</button>
+      <button id="btnLoop" title="Una iteración de loop()">⟳ loop()</button>
+      <button id="btnStop" class="danger" title="Detener y reiniciar el robot">⏹ Reiniciar</button>
+      <label class="speed"><select id="speedSel"><option value="0.25">×0.25</option><option value="0.5">×0.5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="5">×5</option><option value="10">×10</option></select></label>
+      <span id="stateChip" class="chip">listo</span>
+    </div>
+  </header>
+
+  <nav class="tabsnav" id="mobileTabs">
+    <button data-pane="paneCode" class="on">Código</button><button data-pane="paneScene">3D</button><button data-pane="paneSide">Paneles</button><button data-pane="paneConsole">Consola</button>
+  </nav>
+
+  <main class="layout">
+    <section class="pane code" id="paneCode">
+      <div class="pane-head"><b>Programa (.ino)</b><span class="hint" id="compileMsg"></span></div>
+      <div id="editor" class="editor"></div>
+      <div class="pane-foot"><button id="btnApply" class="primary">Compilar y cargar</button><button id="btnReload">Restaurar ejemplo</button><span class="hint">El código es el mismo que se sube al robot real (Arduino Mega).</span></div>
+    </section>
+
+    <section class="pane scene" id="paneScene">
+      <div id="viewport" class="viewport"></div>
+      <div class="vp-toolbar top-left">
+        <div class="seg" id="viewSeg"><button data-view="orbital" class="on">Orbital</button><button data-view="superior">Superior</button><button data-view="lateral">Lateral</button><button data-view="frontal">Frontal</button></div>
+        <label class="tgl"><input type="checkbox" id="chkFollow" checked> Seguir</label>
+      </div>
+      <div class="vp-toolbar top-right">
+        <div class="seg" id="modeSeg"><button data-mode="realista" class="on" title="Colores y materiales como el prototipo">Realista</button><button data-mode="didactico" title="Componentes resaltados, etiquetas y ejes">Didáctico</button><button data-mode="tecnico" title="Velocidades, lecturas y variables">Técnico</button></div>
+      </div>
+      <div class="vp-toolbar bottom-left">
+        <label class="tgl"><input type="checkbox" id="chkLabels"> Etiquetas</label>
+        <label class="tgl"><input type="checkbox" id="chkBeams" checked> Haces</label>
+        <label class="tgl"><input type="checkbox" id="chkTrail" checked> Rastro</label>
+        <label class="tgl"><input type="checkbox" id="chkEdit"> Editar obstáculos</label>
+      </div>
+      <div id="editBar" class="vp-toolbar bottom-center" hidden>
+        <button data-add="box">+ Caja</button><button data-add="cyl">+ Cilindro</button><button data-add="wall">+ Pared</button><button data-add="mov">+ Móvil</button>
+        <span class="sep"></span>
+        <span id="obsFields"></span>
+      </div>
+      <div id="inspector" class="inspector" hidden></div>
+      <div id="challengeBanner" class="banner" hidden></div>
+    </section>
+
+    <aside class="pane side" id="paneSide">
+      <div class="tabs" id="sideTabs">
+        <button data-tab="tabSensors" class="on">Sensores</button><button data-tab="tabMotors">Motores</button><button data-tab="tabVars">Variables</button><button data-tab="tabChallenges">Retos</button><button data-tab="tabParams">Parámetros</button>
+      </div>
+      <div class="tabbody" id="tabSensors"></div>
+      <div class="tabbody" id="tabMotors" hidden></div>
+      <div class="tabbody" id="tabVars" hidden></div>
+      <div class="tabbody" id="tabChallenges" hidden></div>
+      <div class="tabbody" id="tabParams" hidden></div>
+    </aside>
+
+    <section class="pane console" id="paneConsole">
+      <div class="pane-head"><b>Consola</b>
+        <label class="tgl"><input type="checkbox" id="fltSerial" checked> Serial3</label>
+        <label class="tgl"><input type="checkbox" id="fltSys" checked> Sistema</label>
+        <button id="btnClear" class="small">Limpiar</button>
+      </div>
+      <div class="console-body"><div id="log" class="log"></div><canvas id="scope" class="scope" width="520" height="200"></canvas></div>
+      <form id="serialForm" class="serial-in"><input id="serialInput" placeholder="Enviar por Serial3 (como el móvil por Bluetooth), p. ej. 75" autocomplete="off"><label class="tgl"><input type="checkbox" id="chkNL"> + \n</label><button>Enviar</button></form>
+    </section>
+  </main>
+</div>
+<script type="module" src="src/ui/app.js"></script>
+</body>
+</html>
