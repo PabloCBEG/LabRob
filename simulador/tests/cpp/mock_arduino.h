@@ -103,6 +103,7 @@ struct HardwareSerial {
   }
   void w(const std::string &x) { env.out += x; }
   template <class T> typename std::enable_if<std::is_integral<T>::value>::type print(T v) { w(std::to_string((long long)v)); }
+  template <class T> typename std::enable_if<std::is_enum<T>::value>::type print(T v) { w(std::to_string((long long)(int16_t)v)); }  // Arduino: print(int) por promoción entera
   void print(float v, int d = 2) { w(fmtFloat(v, d)); }
   void print(const char *c) { w(c); }
   void print(const String &c) { w(c.s); }

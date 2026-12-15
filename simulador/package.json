@@ -1,13 +1,15 @@
 {
   "name": "labrob-simulador",
   "version": "0.1.0",
-  "description": "Simulador 3D didáctico del robot móvil de LabRob (ejecuta los .ino originales en el navegador)",
+  "description": "Simulador 3D did\u00e1ctico del robot m\u00f3vil de LabRob (ejecuta los .ino originales en el navegador)",
   "type": "module",
   "private": true,
   "scripts": {
     "start": "node scripts/serve.mjs",
     "test": "node --test tests/*.test.mjs",
-    "sync-examples": "node scripts/sync-examples.mjs"
+    "sync-examples": "node scripts/sync-examples.mjs",
+    "validar": "node validation/informe.mjs",
+    "calibrar": "node validation/fit_datos1.mjs"
   },
   "license": "MIT"
 }

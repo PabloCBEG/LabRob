@@ -65,3 +65,24 @@ test('frames(): variables locales de todas las funciones activas, también anida
   assert.ok(found, 'no se vio la pila con loop() y f()');
   assert.deepEqual(found.map(f => f.fn).slice(-2), ['loop', 'f']);
 });
+
+test('enum: constantes consecutivas, valores explícitos y tipo alias de int', () => {
+  assert.equal(run('Serial3.println(B); Serial3.println(D); Estado e = C; Serial3.println(e);', { globals: 'enum Estado { A, B, C = 7, D };' }), '1\r\n8\r\n7\r\n');
+});
+test('referencias (&): modifican la variable del llamador, incluidos elementos de array', () => {
+  assert.equal(run('int a = 1; int v[2] = {5,6}; inc(a); inc(v[1]); Serial3.println(a); Serial3.println(v[1]);', { globals: 'void inc(int &x){ x += 10; }' }), '11\r\n16\r\n');
+});
+test('referencias: el argumento debe ser una variable del mismo tipo', () => {
+  const hal = new ScriptedHal();
+  assert.throws(() => new SketchRunner('void inc(int &x){x++;}\nvoid setup(){}\nvoid loop(){ inc(3); }', hal), e => e instanceof CompileError && e.line === 3);
+  assert.throws(() => new SketchRunner('void inc(int &x){x++;}\nfloat f;\nvoid setup(){}\nvoid loop(){ inc(f); }', hal), e => e instanceof CompileError);
+});
+test('arrays multidimensionales con inicialización anidada', () => {
+  assert.equal(run('int s=0; for(int i=0;i<2;i++) for(int j=0;j<3;j++) s+=m[i][j]; Serial3.println(s); Serial3.println(m[1][2]);', { globals: 'int m[2][3] = {{1,2,3},{4,5}};' }), '15\r\n0\r\n');
+});
+test('punteros, structs anidados y structs como parámetro siguen sin soportarse y lo dicen con la línea', () => {
+  const hal = new ScriptedHal();
+  assert.throws(() => new SketchRunner('struct P { int x; };\nvoid f(P p){}\nvoid setup(){}\nvoid loop(){}', hal), e => e instanceof CompileError && e.line === 2);
+  assert.throws(() => new SketchRunner('struct P { int x; };\nstruct Q { P a; };\nvoid setup(){}\nvoid loop(){}', hal), e => e instanceof CompileError && e.line === 2);
+  assert.throws(() => new SketchRunner('void setup(){}\nvoid loop(){ int *p; }', hal), e => e instanceof CompileError && e.line === 2);
+});

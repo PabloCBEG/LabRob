@@ -25,11 +25,12 @@ export function highlight(src) {
 }
 
 export class CodeEditor {
-  constructor(root, { onChange = () => {} } = {}) {
+  constructor(root, { onChange = () => {}, onBreakpoint = () => {} } = {}) {
+    this.bps = new Set(); this.onBreakpoint = onBreakpoint;
     this.onChange = onChange;
     root.classList.add('code-editor');
     root.innerHTML = `<pre class="ce-gutter" aria-hidden="true"></pre><div class="ce-body"><div class="ce-active"></div><div class="ce-err"></div><pre class="ce-hl" aria-hidden="true"></pre><textarea class="ce-ta" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea></div>`;
-    this.gutter = root.querySelector('.ce-gutter'); this.body = root.querySelector('.ce-body');
+    this.gutter = root.querySelector('.ce-gutter'); this.gutter.style.cursor = 'pointer'; this.gutter.title = 'Clic: punto de ruptura'; this.body = root.querySelector('.ce-body'); this.gutter.addEventListener('click', e => this._gutterClick(e));
     this.hl = root.querySelector('.ce-hl'); this.ta = root.querySelector('.ce-ta');
     this.active = root.querySelector('.ce-active'); this.errBar = root.querySelector('.ce-err');
     this.lineH = 20; this.errLine = 0; this.activeLine = 0;
@@ -44,8 +45,14 @@ export class CodeEditor {
   _render() {
     const v = this.ta.value;
     this.hl.innerHTML = highlight(v) + '\n';
-    const n = v.split('\n').length; let g = ''; for (let i = 1; i <= n; i++) g += i + '\n'; this.gutter.textContent = g;
+    const n = v.split('\n').length; let g = ''; for (let i = 1; i <= n; i++) g += (this.bps.has(i) ? '● ' : '') + i + '\n'; this.gutter.textContent = g;
     this._sync();
+  }
+  setBreakpoints(set) { this.bps = new Set(set); this._render(); }
+  _gutterClick(e) {
+    const y = e.clientY - this.gutter.getBoundingClientRect().top + this.ta.scrollTop - 6;
+    const line = Math.floor(y / this.lineH) + 1;
+    if (line >= 1) this.onBreakpoint(line);
   }
   _sync() {
     this.hl.style.transform = `translate(${-this.ta.scrollLeft}px, ${-this.ta.scrollTop}px)`;
@@ -53,7 +60,7 @@ export class CodeEditor {
     this.active.style.transform = `translateY(${(this.activeLine - 1) * this.lineH - this.ta.scrollTop}px)`;
     this.errBar.style.transform = `translateY(${(this.errLine - 1) * this.lineH - this.ta.scrollTop}px)`;
   }
-  setActiveLine(n) { this.activeLine = n; this.active.style.display = n > 0 ? 'block' : 'none'; this._sync(); if (n > 0) this._reveal(n); }
+  setActiveLine(n) { this.activeLine = n; this.onActive?.(n); this.active.style.display = n > 0 ? 'block' : 'none'; this._sync(); if (n > 0) this._reveal(n); }
   setError(n) { this.errLine = n; this.errBar.style.display = n > 0 ? 'block' : 'none'; this._sync(); if (n > 0) this._reveal(n); }
   _reveal(n) {
     const y = (n - 1) * this.lineH, top = this.ta.scrollTop, h = this.ta.clientHeight;

@@ -3,7 +3,7 @@
 import { measure, mulberry32 } from './Ultrasonic.js';
 import { sensorMounts } from './config.js';
 
-const MEGA_PWM = new Set([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 44, 45, 46]);
+import { MEGA_PWM } from '../electronics/Board.js';
 const MEGA_INT = { 2: 0, 3: 1, 21: 2, 20: 3, 19: 4, 18: 5 };
 
 export class SimHal {
@@ -15,7 +15,7 @@ export class SimHal {
   setConfig(cfg) { this.cfg = cfg; this.plant.setConfig(cfg); }
 
   reset() {
-    this.t = 0;
+    this.t = 0; this.lastMeas = {};
     this.rand = mulberry32(this.seed);
     this.modes = {}; this.warned = new Set();
     this.rx = ['', '', '', '']; this.serialOn = [false, false, false, false];
@@ -128,6 +128,7 @@ export class SimHal {
     const mounts = sensorMounts(this.cfg);
     const m = measure(this.world, this.cfg, this.plant.pose, mounts[s.key], this.rand);
     m.t = this.t; s.last = m; s.count++;
+    (this.lastMeas ||= {})[s.key] = m.status === 'ok' ? m.measDist : NaN;
     const thr = this.cfg.eventThresholdCm ?? 25;
     const near = m.status === 'ok' && m.measDist < thr;
     if (near !== s.near) {

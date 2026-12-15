@@ -13,7 +13,7 @@
 ## Pendiente (no implementado)
 - Dinámica real (deslizamiento, inercia del chasis, par motor, caída de tensión de batería).
 - Modelo del módulo Bluetooth (solo la consola); latencia de Bluetooth.
-- Soporte de punteros, `struct`, referencias, `#define` con argumentos y librerías externas en el transpilador.
+- Soporte de punteros, `class`, structs anidados/en arrays/como parámetro, asignación struct a struct, `#define` con argumentos y librerías externas en el transpilador (siguen dando error de compilación con línea).
 - Calibración con datos reales de motores: `datos5.txt` tiene RPM = 0.
 
 ## Parámetros provisionales (no confirmados)
@@ -34,3 +34,20 @@ posición y apertura del sensor, y la rueda de apoyo. Todos están marcados en *
 2. Foto vs. código: se simulan **dos** sensores (el código manda) y el robot se trata como Arduino Mega.
 3. Los bloques solo cubren movimiento, espera, distancia (sensor derecho/frontal), condicional y repetición; no sustituyen al editor de C++.
 4. La equivalencia física no se declara: solo traducción de código (g++) y plausibilidad cualitativa (datos1).
+
+## Procedencia de parámetros (taxonomía vigente)
+`codigo` (extraído de los .ino) · `fabricante` (hoja de datos) · `calibrado` (identificado indirectamente con telemetría real; perfil `datos1`) ·
+`estimado` (foto o criterio de ingeniería) · `provisional` (sin respaldo). **Ningún parámetro es «medido» directamente todavía.**
+El perfil calibrado se ajustó con un único experimento y un modelo simple: ver `VALIDACION.md` (incluye discrepancias sin explicar: sobreimpulso real mayor y sensores discordantes).
+Hoja de ruta con el resto de fases: `HOJA_DE_RUTA.md`.
+
+## Modelo dinámico (fase 2)
+Disponible con `model = 1` o con el perfil `datos1-dinamico`. Validado solo en avance recto. **La guiñada no está validada** y con los parámetros actuales deriva en `modo2` (ver `VALIDACION.md`).
+
+## Transpilador (fase 5, parcial)
+Añadidos con pruebas de equivalencia contra g++ (`tests/cpp/sketches/ext_*.ino`): `enum` de C (constantes consecutivas/explícitas, variables del tipo),
+parámetros por **referencia** (`int &x`, también elementos de array; el tipo debe coincidir) y **arrays multidimensionales** con inicialización anidada.
+Hechos con equivalencia g++: sobrecarga de funciones (coste 0 tipo exacto, 1 conversión; ambigüedad = error) y `struct` de campos escalares (se aplanan en variables `v$campo`; visibles así en el inspector). Pendiente: punteros.
+
+## Instrumentación (fase 7)
+Implementada: registrador reproducible, CSV, paquete JSON, osciloscopio multiseñal con cursores, referencia superpuesta y sincronía con la línea (`INSTRUMENTACION.md`). No incluye todavía: errores PID como señal propia (se leen de la telemetría que imprima el programa), exportación de gráficos como imagen ni paneles reorganizables.

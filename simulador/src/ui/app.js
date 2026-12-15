@@ -4,7 +4,8 @@ import { PARAM_DEFS, makeConfig } from '../sim/config.js';
 import { Scene3D } from './scene3d.js';
 import { CodeEditor } from './editor.js';
 import { BlockEditor } from './blocks.js';
-import { Panels, Log, drawScope } from './panels.js';
+import { Panels, Log } from './panels.js';
+import { Scope } from './scope.js';
 import { COMPONENTS } from './components.js';
 
 const $ = id => document.getElementById(id);
@@ -16,10 +17,12 @@ class App {
   constructor() {
     this.sim = new Simulation(); this.examples = []; this.currentExample = null; this.dirty = false;
     this.log = new Log($('log'));
-    this.editor = new CodeEditor($('editor'), { onChange: () => { this.dirty = true; $('compileMsg').textContent = 'sin compilar'; $('compileMsg').className = 'hint'; } });
+    this.editor = new CodeEditor($('editor'), { onBreakpoint: n => this.sim.toggleBreakpoint(n), onChange: () => { this.dirty = true; $('compileMsg').textContent = 'sin compilar'; $('compileMsg').className = 'hint'; } });
     this.scene = new Scene3D($('viewport'), this.sim, { onSelectComponent: id => this.showInspector(id), onSelectObstacle: id => this.refreshObstacleFields(id) });
     this.panels = new Panels(this.sim, this);
-    this._bindSim(); this._bindUi();
+    this.sim.on('breakpoints', l => this.editor.setBreakpoints(l));
+    this.scope = new Scope($('scope'), this.sim, { onLine: n => { if (n > 0) this.editor.setActiveLine(n); } });
+    this._bindSim(); this._bindUi(); this._restorePrefs();
   }
 
   async init() {
@@ -91,6 +94,7 @@ class App {
     $('speedSel').onchange = e => { this.sim.speed = +e.target.value; };
     $('btnApply').onclick = () => { if (this.compile()) this.log.sys('ok', 'Programa cargado.'); };
     const showBlocks = on => { $('blocks').hidden = !on; $('editor').hidden = on; $('vwBlocks').classList.toggle('on', on); $('vwCode').classList.toggle('on', !on); };
+    this.editor.onActive = n => { const b = this.blocks; if (b) b.highlightLine(b.mapSrc === this.editor.value ? n : 0); };
     this.blocks = new BlockEditor($('blocks'), { onGenerate: txt => { this.editor.value = txt; showBlocks(false); if (this.compile()) this.log.sys('ok', 'Código generado desde bloques y cargado.'); } });
     $('vwCode').onclick = () => showBlocks(false); $('vwBlocks').onclick = () => showBlocks(true);
     $('btnReload').onclick = () => { if (this.currentText != null) { this.editor.value = this.currentText; this.compile(); } };
@@ -102,7 +106,8 @@ class App {
     $('chkLabels').onchange = e => this.scene.setLabels(e.target.checked);
     $('chkBeams').onchange = e => this.scene.setBeams(e.target.checked);
     $('chkTrail').onchange = e => this.scene.setTrail(e.target.checked);
-    $('chkEdit').onchange = e => { this.scene.setEditMode(e.target.checked); $('editBar').hidden = !e.target.checked; if (!e.target.checked) this.scene.selectObstacle(null); };
+    $('chkMeasure').onchange = e => { if (e.target.checked && $('chkEdit').checked) { $('chkEdit').checked = false; $('chkEdit').onchange({ target: $('chkEdit') }); } this.scene.setMeasureMode(e.target.checked); };
+    $('chkEdit').onchange = e => { if (e.target.checked && $('chkMeasure').checked) { $('chkMeasure').checked = false; this.scene.setMeasureMode(false); } this.scene.setEditMode(e.target.checked); $('editBar').hidden = !e.target.checked; if (!e.target.checked) this.scene.selectObstacle(null); };
     $('btnClear').onclick = () => this.log.clear();
     $('fltSerial').onchange = e => this.log.setFilter('serial', e.target.checked); $('fltSys').onchange = e => this.log.setFilter('sys', e.target.checked);
     $('serialForm').onsubmit = e => { e.preventDefault(); const v = $('serialInput').value; if (!v) return; this.sim.sendSerial(v + ($('chkNL').checked ? '\n' : '')); this.log.sys('info', `→ Serial3: "${v}"`, this.sim.hal.t); $('serialInput').value = ''; };
@@ -118,11 +123,26 @@ class App {
     };
     window.addEventListener('keydown', e => {
       if (e.target.matches('input,textarea,select')) return;
+      if (e.key === 'F6') { e.preventDefault(); $('btnStop').click(); }
+      if (e.key === 'F11') { e.preventDefault(); $('btnLoop').click(); }
+      if (e.key === 'F7') { e.preventDefault(); $('btnPause').click(); }
+      if (e.key === '?') this.log.sys('info', 'Atajos: F5 ejecutar · F7 pausar · F10 una sentencia · F11 una iteración de loop() · F6 parar · clic en el margen del editor: punto de ruptura · Mayús+clic en el osciloscopio: cursor B · Supr borra el obstáculo · Q/E giran el obstáculo.');
       if (e.key === 'F5') { e.preventDefault(); $('btnRun').click(); } if (e.key === 'F10') { e.preventDefault(); $('btnStep').click(); }
       if ((e.key === 'Delete' || e.key === 'Backspace') && this.scene.selectedObstacle) this.deleteSelected();
       if ((e.key === 'q' || e.key === 'e') && this.scene.selectedObstacle) { const o = this.sim.world.get(this.scene.selectedObstacle); this.sim.world.rotate(o.id, o.rot + (e.key === 'q' ? 15 : -15)); this.refreshObstacleFields(o.id); }
     });
     this.scene.renderer.domElement.addEventListener('dblclick', () => { /* reservado */ });
+  }
+
+  /** Preferencias de interfaz persistentes (localStorage): velocidad, opciones de vista y modo. */
+  _restorePrefs() {
+    const KEY = 'labrob.ui.v1', ids = ['chkFollow', 'chkLabels', 'chkBeams', 'chkTrail'];
+    let pref = {}; try { pref = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* sin almacenamiento */ }
+    if (pref.speed && [...$('speedSel').options].some(o => o.value === String(pref.speed))) { $('speedSel').value = pref.speed; $('speedSel').onchange({ target: $('speedSel') }); }
+    for (const id of ids) if (typeof pref[id] === 'boolean' && $(id).checked !== pref[id]) { $(id).checked = pref[id]; $(id).onchange({ target: $(id) }); }
+    if (pref.mode) $('modeSeg').querySelector(`[data-mode="${pref.mode}"]`)?.click();
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ speed: $('speedSel').value, mode: $('modeSeg').querySelector('.on')?.dataset.mode, ...Object.fromEntries(ids.map(i => [i, $(i).checked])) })); } catch { /* */ } };
+    $('speedSel').addEventListener('change', save); $('modeSeg').addEventListener('click', () => setTimeout(save, 0)); ids.forEach(i => $(i).addEventListener('change', save));
   }
 
   addObstacle(kind) {
@@ -170,7 +190,7 @@ class App {
       this.sim.tick(dt);
       if (this.sim.state === 'running' || this.sim.state === 'paused') this.editor.setActiveLine(this.sim.line);
       acc += dt; slow += dt;
-      if (acc > 0.1) { acc = 0; this.panels.update(); drawScope($('scope'), this.sim); this.updateChallengeBanner(); this.refreshObstacleFields(this.scene.selectedObstacle); }
+      if (acc > 0.1) { acc = 0; this.panels.update(); this.scope.draw(); this.updateChallengeBanner(); this.refreshObstacleFields(this.scene.selectedObstacle); }
       if (slow > 0.25) { slow = 0; this.panels.updateSlow(); }
       requestAnimationFrame(tick);
     };

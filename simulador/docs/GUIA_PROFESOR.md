@@ -31,3 +31,15 @@ Los programas son C++ de Arduino estándar: copia el código al IDE. Diferencias
 
 ## Bloques
 Para alumnos que empiezan, la pestaña **Bloques** genera el mismo C++ (pines y rutinas idénticos a los ejemplos). Conviene que lo lean después de generarlo: es el puente hacia el `.ino` real.
+
+## Laboratorios avanzados (nivel 7)
+
+Cada uno tiene plantilla en `examples/didactic/` (que **no** supera el reto, comprobado por test) y solución en `examples/solutions/` (que sí, con 0 colisiones). Los escenarios pueden fijar parámetros (`config`), que se restauran al cambiar de escenario.
+
+| Escenario | Qué enseña | Parámetros del escenario |
+|---|---|---|
+| Lab · Robustez ante ruido | Filtrado: descartar lecturas de 0 (pulseIn sin eco) y promediar | `us.noise = 2 cm`, `us.dropout = 0.25` |
+| Lab · Inercia y frenado | Anticipar el frenado; freno del L298N (IN1 = IN2) | por defecto |
+| Lab · Motores desiguales | Compensar la asimetría (PWM discreto: ±2 unidades de margen) | `motorAsymR = 0.94` |
+
+Son parámetros **didácticos**, no medidos en el robot real. Pendiente (necesita datos): deslizamiento de ruedas y seguimiento de pared con modelo de guiñada validado.

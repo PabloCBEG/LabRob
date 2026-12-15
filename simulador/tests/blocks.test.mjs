@@ -22,3 +22,15 @@ test('repetir y esperar generan un bucle for con delay', () => {
   const r = mk('repetir'); r.kids.push(mk('esperar'));
   assert.match(generate({ setup: [], loop: [r] }), /for \(int k = 0; k < 4; k\+\+\) \{\n\s+delay\(500\);/);
 });
+
+import { generateWithMap, EXAMPLE as EX2, blockId } from '../src/ui/blocks.js';
+test('correspondencia bloque ↔ línea de C++: sin centinelas y con mapa coherente', () => {
+  const prog = EX2(); const { code, map } = generateWithMap(prog);
+  assert.ok(!code.includes('/*@'));
+  const lines = code.split('\n');
+  const first = prog.loop[0];
+  const l = Object.keys(map).find(k => map[k] === blockId(first));
+  assert.ok(l, 'el primer bloque tiene línea');
+  assert.ok(/ruedas|delay|if|for|Serial3/.test(lines[l - 1]), lines[l - 1]);
+  assert.equal(generateWithMap(prog).code, code);   // determinista
+});

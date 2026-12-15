@@ -25,7 +25,7 @@ En el robot real, el mismo `.ino` se compila con el IDE de Arduino: **no hay una
 
 ## Transpilador (`src/lang/cpp2js.js`)
 Subconjunto de C++ usado por Arduino: globales, funciones, `if/for/while/do/switch`, arrays, casts, ternario, `String`, `#define`.
-Sin punteros, structs ni referencias (error de compilación claro con número de línea). Cada sentencia emite `yield <línea>`,
+`enum`, parámetros por referencia (`&`, implementados con descriptores get/set) y arrays multidimensionales soportados. Sin punteros, structs ni sobrecarga (error de compilación claro con número de línea). Cada sentencia emite `yield <línea>`,
 lo que permite paso a paso, pausa y resaltado de línea sin hilos. Semántica AVR: `int` 16 bits, `long` 32 bits,
 `double` = float32 (`Math.fround`), división entera, truncado al asignar, `Serial.print(float)` con el algoritmo de Arduino.
 

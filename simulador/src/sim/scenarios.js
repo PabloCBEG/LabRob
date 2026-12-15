@@ -110,5 +110,33 @@ export const SCENARIOS = [
     challenges: [{ id: 'laberinto', title: 'Recorrer el circuito hasta la llegada sin chocar (máx. 180 s)', hint: 'Recorre la tira inferior, sube por el hueco del extremo y vuelve por la tira superior.',
       evaluate(sim) { const z = sim.world.zones.find(z => z.id === 'goal'); const fail = sim.plant.collisions > 0; return { done: !fail && inZone(sim, z), fail: fail || sim.timeS > 180, msg: `colisiones ${sim.plant.collisions} · t=${sim.timeS.toFixed(0)} s` }; } }],
   },
+  {
+    id: 'l-ruido', title: 'Lab · Robustez ante ruido del sensor', level: 7, mount: 0, example: 'didactic/07_ruido.ino',
+    description: 'El sensor tiene ruido de ±2 cm y pierde el 25 % de las lecturas (pulseIn devuelve 0 → «0 cm»). Un controlador ingenuo cree ver la pared pegada y se para lejos. Detente a 30 cm (±5) sin chocar.',
+    start: { x: -170, y: 0, deg: 0 }, config: { 'us.noise': 2, 'us.dropout': 0.25 },
+    build(w) { w.addArena(500, 260); w.add({ kind: 'wall', fixed: true, label: 'Pared', x: 200, y: 0, w: 5, d: 200, h: 30 }); },
+    challenges: [{ id: 'stop30', title: 'Detenerse a 30 cm (±5) de la pared con un sensor ruidoso', hint: 'Descarta lecturas de 0 y promedia varias antes de decidir.',
+      evaluate(sim) { const m = sim.hal.peek('d'); const ok = m.trueDist != null && Math.abs(m.trueDist - 30) <= 5; const fail = sim.plant.collisions > 0 || sim.timeS > 60;
+        return { done: ok && stoppedFor(sim, 'r', 1.5), fail, msg: `distancia real ${m.trueDist == null ? '—' : m.trueDist.toFixed(1)} cm (objetivo 30 ± 5), colisiones ${sim.plant.collisions}` }; } }],
+  },
+  {
+    id: 'l-inercia', title: 'Lab · Inercia y frenado', level: 7, mount: 0, example: 'didactic/08_frenado.ino',
+    description: 'A máxima potencia el robot no se detiene al instante. Llega rápido a la pared y para entre 8 y 12 cm sin tocarla. Prueba el freno del L298N (IN1 = IN2) frente a soltar la rueda.',
+    start: { x: -200, y: 0, deg: 0 },
+    build(w) { w.addArena(500, 260); w.add({ kind: 'wall', fixed: true, label: 'Pared', x: 200, y: 0, w: 5, d: 200, h: 30 }); },
+    challenges: [{ id: 'frena', title: 'Parar entre 8 y 12 cm de la pared yendo a PWM ≥ 200', hint: 'Mide cuánto recorre tras cortar el motor y adelanta el frenado.',
+      evaluate(sim) { const st = (sim._ch ||= {}); st.vmax = Math.max(st.vmax || 0, sim.plant.v);
+        const m = sim.hal.peek('d'); const ok = m.trueDist != null && m.trueDist >= 8 && m.trueDist <= 12; const fail = sim.plant.collisions > 0 || sim.timeS > 40;
+        return { done: ok && st.vmax > 25 && stoppedFor(sim, 'i', 1), fail, msg: `distancia ${m.trueDist == null ? '—' : m.trueDist.toFixed(1)} cm (8–12), v máx ${st.vmax.toFixed(0)} cm/s` }; } }],
+  },
+  {
+    id: 'l-asimetria', title: 'Lab · Motores desiguales (trayectoria recta)', level: 7, mount: 0, example: 'didactic/09_recta.ino',
+    description: 'El motor derecho rinde un 6 % menos que el izquierdo: con el mismo PWM el robot se desvía. Compensa para llegar a la línea de meta con menos de 25 cm de error lateral.',
+    start: { x: -100, y: 0, deg: 0 }, config: { motorAsymR: 0.94 },
+    build(w) { w.addArena(500, 260); w.zones.push({ id: 'goal', type: 'goal', x: 100, y: 0, w: 20, d: 260, label: 'Meta' }); },
+    challenges: [{ id: 'recta', title: 'Llegar a la meta con |y| ≤ 25 cm sin chocar', hint: 'Sube el PWM de la rueda más débil (ruedas(dcha, izda)).',
+      evaluate(sim) { const z = sim.world.zones.find(z => z.id === 'goal'); const inz = inZone(sim, z); const fail = sim.plant.collisions > 0 || sim.timeS > 30;
+        return { done: inz && Math.abs(sim.plant.pose.y) <= 25, fail: fail || (inz && Math.abs(sim.plant.pose.y) > 25), msg: `y = ${sim.plant.pose.y.toFixed(1)} cm (|y| ≤ 25)` }; } }],
+  },
 ];
 export const getScenario = id => SCENARIOS.find(s => s.id === id);
