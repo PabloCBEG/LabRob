@@ -13,7 +13,7 @@
 ## Pendiente (no implementado)
 - Dinámica real (deslizamiento, inercia del chasis, par motor, caída de tensión de batería).
 - Modelo del módulo Bluetooth (solo la consola); latencia de Bluetooth.
-- Soporte de punteros, `struct`/`class`, sobrecarga de funciones, `#define` con argumentos y librerías externas en el transpilador (siguen dando error de compilación con línea).
+- Soporte de punteros, `class`, structs anidados/en arrays/como parámetro, asignación struct a struct, `#define` con argumentos y librerías externas en el transpilador (siguen dando error de compilación con línea).
 - Calibración con datos reales de motores: `datos5.txt` tiene RPM = 0.
 
 ## Parámetros provisionales (no confirmados)
@@ -47,7 +47,7 @@ Disponible con `model = 1` o con el perfil `datos1-dinamico`. Validado solo en a
 ## Transpilador (fase 5, parcial)
 Añadidos con pruebas de equivalencia contra g++ (`tests/cpp/sketches/ext_*.ino`): `enum` de C (constantes consecutivas/explícitas, variables del tipo),
 parámetros por **referencia** (`int &x`, también elementos de array; el tipo debe coincidir) y **arrays multidimensionales** con inicialización anidada.
-Pendiente: punteros, `struct`, sobrecarga.
+Hechos con equivalencia g++: sobrecarga de funciones (coste 0 tipo exacto, 1 conversión; ambigüedad = error) y `struct` de campos escalares (se aplanan en variables `v$campo`; visibles así en el inspector). Pendiente: punteros.
 
 ## Instrumentación (fase 7)
 Implementada: registrador reproducible, CSV, paquete JSON, osciloscopio multiseñal con cursores, referencia superpuesta y sincronía con la línea (`INSTRUMENTACION.md`). No incluye todavía: errores PID como señal propia (se leen de la telemetría que imprima el programa), exportación de gráficos como imagen ni paneles reorganizables.

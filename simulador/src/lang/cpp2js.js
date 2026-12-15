@@ -229,7 +229,7 @@ const STR_METHODS = {
 
 /* ------------------------------------------------------------------ parser */
 class Parser {
-  constructor(toks) { this.toks = toks; this.p = 0; this.userTypes = new Set(); }
+  constructor(toks) { this.toks = toks; this.p = 0; this.userTypes = new Set(); this.structs = new Map(); this.structVars = new Map(); }
   get cur() { return this.toks[this.p]; }
   peek(k = 1) { return this.toks[Math.min(this.p + k, this.toks.length - 1)]; }
   err(msg, tk = this.cur) { throw new CompileError(msg, tk.line); }
@@ -241,10 +241,11 @@ class Parser {
 
   atTypeStart(k = 0) {
     const tk = this.peek(k);
-    return tk.t === 'id' && (TYPE_WORDS.has(tk.v) || this.userTypes.has(tk.v));
+    return tk.t === 'id' && (TYPE_WORDS.has(tk.v) || this.userTypes.has(tk.v) || this.structs.has(tk.v));
   }
   parseType() {
     const words = []; const line = this.cur.line;
+    if (this.cur.t === 'id' && this.structs.has(this.cur.v)) { const nm = this.toks[this.p++].v; return { t: 'struct', struct: nm, isConst: false, line }; }
     while (this.cur.t === 'id' && (TYPE_WORDS.has(this.cur.v) || this.userTypes.has(this.cur.v))) words.push(this.toks[this.p++].v);
     if (!words.some(w => REAL_BASES.has(w) || this.userTypes.has(w))) this.err('Tipo no válido', this.toks[this.p - 1] || this.cur);
     if (this.isOp('*')) this.err('Los punteros no están soportados en el simulador', this.cur);
@@ -255,16 +256,40 @@ class Parser {
     const items = [];
     while (this.cur.t !== 'eof') {
       if (this.isId('enum')) { items.push(...this.parseEnum()); continue; }
-      if (this.isId('struct') || this.isId('class') || this.isId('typedef') || this.isId('template') || this.isId('namespace'))
+      if (this.isId('struct')) { items.push(...this.parseStruct()); continue; }
+      if (this.isId('class') || this.isId('typedef') || this.isId('template') || this.isId('namespace'))
         this.err(`'${this.cur.v}' no está soportado en el simulador (subconjunto C de Arduino)`);
       if (this.eat(';')) continue;
       const line = this.cur.line;
       const type = this.parseType();
       const name = this.ident();
       if (this.isOp('(')) items.push(this.parseFunction(type, name, line));
-      else items.push(this.parseVarRest(type, name, line, true));
+      else { const v = this.parseVarRest(type, name, line, true); if (v.k === 'varmulti') items.push(...v.items); else items.push(v); }
     }
     return items;
+  }
+  /** struct Nombre { tipo a, b; ... } [variables];  Campos escalares; cada variable se aplana en variables `v$campo`. */
+  parseStruct() {
+    const line = this.cur.line; this.p++;
+    const name = this.ident();
+    if (!this.isOp('{')) this.err('Solo se admite «struct Nombre { campos };»', this.cur);
+    this.expect('{');
+    const fields = [];
+    while (!this.isOp('}')) {
+      const ft = this.parseType(); if (ft.t === 'struct') this.err('Structs anidados no soportados', this.cur);
+      for (;;) {
+        const fn = this.ident();
+        if (this.isOp('[')) this.err('Arrays dentro de un struct no soportados', this.cur);
+        fields.push({ type: ft.t, name: fn }); if (!this.eat(',')) break;
+      }
+      this.expect(';');
+    }
+    this.expect('}');
+    this.structs.set(name, fields);
+    const out = [];
+    if (this.cur.t === 'id') { const nm = this.ident(); const v = this.parseVarRest({ t: 'struct', struct: name, isConst: false, line }, nm, line, true); out.push(...(v.k === 'varmulti' ? v.items : [v])); }
+    else this.expect(';');
+    return out;
   }
   /** enum [Nombre] { A, B = 5, C };  → constantes int globales; «Nombre» pasa a ser un alias de int */
   parseEnum() {
@@ -291,7 +316,7 @@ class Parser {
     const params = [];
     if (this.isId('void') && this.isOp(')', this.peek())) this.p++;
     while (!this.isOp(')')) {
-      const t = this.parseType();
+      const t = this.parseType(); if (t.t === 'struct') this.err('Pasar structs como parámetro no está soportado (usa sus campos)', this.cur);
       let ref = false; if (this.isOp('&')) { this.p++; ref = true; }
       const pname = this.ident();
       if (this.isOp('[')) this.err('Parámetros de tipo array no soportados', this.cur);
@@ -317,6 +342,18 @@ class Parser {
       break;
     }
     this.expect(';');
+    if (type.t === 'struct') {
+      const fields = this.structs.get(type.struct), items = [];
+      for (const v of vars) {
+        if (v.arr) this.err('Arrays de structs no soportados', this.cur);
+        if (this.structVars.has(v.name) && this.structVars.get(v.name) !== type.struct) this.err(`El nombre '${v.name}' ya se usa con otro tipo de struct`, this.cur);
+        this.structVars.set(v.name, type.struct);
+        if (v.init && v.init.k !== 'initlist') this.err('Un struct solo se inicializa con {a, b, ...}', this.cur);
+        const inits = v.init ? v.init.items : [];
+        fields.forEach((f, i) => items.push({ k: 'var', type: f.type, isConst: type.isConst, vars: [{ name: `${v.name}$${f.name}`, arr: null, dims: null, init: inits[i] || null, line: v.line }], line, isGlobal }));
+      }
+      return { k: 'varmulti', items, line };
+    }
     return { k: 'var', type: type.t, isConst: type.isConst, vars, line, isGlobal };
   }
   parseInitList() {
@@ -355,7 +392,7 @@ class Parser {
         case 'for': {
           this.p++; this.expect('(');
           let init = null;
-          if (this.atTypeStart()) { const ty = this.parseType(); const nm = this.ident(); init = this.parseVarRest(ty, nm, line, false); }
+          if (this.atTypeStart()) { const ty = this.parseType(); const nm = this.ident(); init = this.parseVarRest(ty, nm, line, false); if (init.k === 'varmulti') this.err('Un struct no puede declararse dentro de for(...)', this.cur); }
           else if (this.eat(';')) init = null;
           else { init = { k: 'expr', e: this.parseExpr(), line }; this.expect(';'); }
           const c = this.isOp(';') ? null : this.parseExpr(); this.expect(';');
@@ -443,7 +480,14 @@ class Parser {
         this.expect(')');
         e = { k: 'call', callee: e, args, line: tk.line };
       } else if (this.isOp('[')) { this.p++; const idx = this.parseExpr(); this.expect(']'); e = { k: 'index', obj: e, idx, line: tk.line }; }
-      else if (this.isOp('.')) { this.p++; const prop = this.ident(); e = { k: 'member', obj: e, prop, line: tk.line }; }
+      else if (this.isOp('.')) {
+        this.p++; const prop = this.ident();
+        if (e.k === 'id' && this.structVars.has(e.name)) {
+          const fields = this.structs.get(this.structVars.get(e.name));
+          if (!fields.some(f => f.name === prop)) this.err(`El struct '${this.structVars.get(e.name)}' no tiene el campo '${prop}'`, tk);
+          e = { k: 'id', name: `${e.name}$${prop}`, line: tk.line };
+        } else e = { k: 'member', obj: e, prop, line: tk.line };
+      }
       else if (this.isOp('++') || this.isOp('--')) { this.p++; e = { k: 'incdec', op: tk.v, prefix: false, e, line: tk.line }; }
       else break;
     }
@@ -472,7 +516,8 @@ class Gen {
   constructor(items) {
     this.items = items;
     this.globals = new Map();   // nombre -> {t, arr}
-    this.funcs = new Map();     // nombre -> {ret, params}
+    this.funcs = new Map();     // nombre -> primera firma {ret, params}
+    this.overloads = new Map(); // nombre -> [firmas] (sobrecarga)
     this.fn = null;
     this.scopes = [];
     this.tmp = 0;
@@ -483,10 +528,16 @@ class Gen {
   gen() {
     const out = [];
     // 1) registrar firmas
+    const counts = new Map(); for (const it of this.items) if (it.k === 'func') counts.set(it.name, (counts.get(it.name) || 0) + 1);
     for (const it of this.items) {
       if (it.k === 'func') {
-        if (this.funcs.has(it.name) && this.funcs.get(it.name).defined) this.e(`Función '${it.name}' definida dos veces`, it.line);
-        this.funcs.set(it.name, { ret: it.ret, params: it.params.map(p => p.type), refs: it.params.map(p => !!p.ref), defined: true });
+        const sig = { ret: it.ret, params: it.params.map(p => p.type), refs: it.params.map(p => !!p.ref), defined: true };
+        const list = this.overloads.get(it.name) || [];
+        if (list.some(o => o.params.join() === sig.params.join() && o.refs.join() === sig.refs.join())) this.e(`Función '${it.name}' definida dos veces`, it.line);
+        // Sobrecarga: con varias definiciones del mismo nombre cada una recibe un nombre JS propio (nombre$k)
+        sig.js = (counts.get(it.name) > 1) ? `${it.name}$${list.length}` : jsName(it.name);
+        list.push(sig); this.overloads.set(it.name, list); it.js = sig.js;
+        if (!this.funcs.has(it.name)) this.funcs.set(it.name, sig);
       } else if (it.k === 'proto') { /* se ignora */ }
       else if (it.k === 'var') {
         for (const v of it.vars) {
@@ -513,7 +564,7 @@ class Gen {
     out.push(`function* $init(){ ${hoistInit} ${init.join('\n')} }`);
     // 4) funciones
     for (const it of this.items) if (it.k === 'func') out.push(this.genFunc(it));
-    const fnMap = [...this.funcs.keys()].map(n => `${JSON.stringify(n)}:${jsName(n)}`).join(',');
+    const fnMap = [...this.funcs.entries()].map(([n, f]) => `${JSON.stringify(n)}:${f.js}`).join(',');
     const gget = gnames.map(n => `${JSON.stringify(n)}:${jsName(n)}`).join(',');
     const gset = gnames.map(n => `case ${JSON.stringify(n)}: ${this.globals.get(n).arr ? 'return false' : `${jsName(n)}=v; return true`};`).join(' ');
     out.push(`return { init:$init, setup, loop, fns:{${fnMap}}, getGlobals:()=>({${gget}}), setGlobal:(n,v)=>{switch(n){${gset} default: return false;}} };`);
@@ -541,6 +592,33 @@ class Gen {
     this.e('El tamaño de un array debe ser una constante', ex.line);
   }
 
+  /** Resolución de sobrecarga: coste 0 = tipo idéntico, 1 = conversión numérica; las referencias exigen tipo exacto y lvalue. */
+  resolveOverload(name, gs, line) {
+    const cands = (this.overloads.get(name) || []).filter(o => o.params.length === gs.length);
+    const all = this.overloads.get(name) || [];
+    if (!cands.length) { const f = all[0]; this.e(`'${name}' espera ${f.params.length} argumento(s) y recibe ${gs.length}`, line); }
+    const num = t => t !== 'str' && t !== 'fn' && t !== 'Serial';
+    const scored = [];
+    for (const o of cands) {
+      let cost = 0, ok = true;
+      o.params.forEach((pt, i) => {
+        const g = gs[i];
+        if (o.refs[i]) { if (!g.lval || g.t !== pt) ok = false; }
+        else if (g.t !== pt) { if (num(g.t) && num(pt)) cost += 1; else if (g.t === 'str' || pt === 'str') cost += 1; else ok = false; }
+      });
+      if (ok) scored.push({ o, cost });
+    }
+    if (!scored.length) {
+      if (all.length === 1) { // un solo candidato: mensajes de error específicos como antes
+        const f = all[0]; gs.forEach((g, i) => { if (f.refs[i]) { if (!g.lval) this.e(`El argumento ${i + 1} de '${name}' se pasa por referencia y debe ser una variable`, line); this.e(`El argumento ${i + 1} de '${name}' se pasa por referencia: el tipo debe coincidir exactamente`, line); } });
+      }
+      this.e(`Ninguna sobrecarga de '${name}' acepta esos argumentos`, line);
+    }
+    scored.sort((a, b) => a.cost - b.cost);
+    if (scored.length > 1 && scored[0].cost === scored[1].cost) this.e(`Llamada ambigua a '${name}': varias sobrecargas aceptan esos argumentos con la misma conversión`, line);
+    return scored[0].o;
+  }
+
   newTmp() { const n = `$t${this.fn.tmp++}`; this.fn.hoist.push(n); return n; }
 
   genFunc(f) {
@@ -555,7 +633,7 @@ class Gen {
     const hoist = [...loc.map(l => `${l.js}=${l.t === 'str' ? '""' : '0'}`).filter(s => !params.includes(s.split('=')[0])), ...this.fn.hoist];
     const getter = `()=>({${loc.map(l => `${JSON.stringify(l.c)}:${l.js}${l.ref ? '.v' : ''}`).join(',')}})`;
     this.localTypes[f.name] = Object.fromEntries(loc.map(l => [l.c, l.t]));
-    return `function* ${jsName(f.name)}(${params.join(',')}){ ${hoist.length ? 'let ' + hoist.join(',') + ';' : ''} $st.push([${JSON.stringify(f.name)},${getter}]); try { ${body} } finally { $st.pop(); } }`;
+    return `function* ${f.js}(${params.join(',')}){ ${hoist.length ? 'let ' + hoist.join(',') + ';' : ''} $st.push([${JSON.stringify(f.name)},${getter}]); try { ${body} } finally { $st.pop(); } }`;
   }
   declareLocal(name, t, arr, isParam, ref = false, nd = 1) {
     const cur = this.scopes[this.scopes.length - 1];
@@ -607,6 +685,7 @@ class Gen {
     switch (s.k) {
       case 'empty': return '';
       case 'block': return this.genBlock(s);
+      case 'varmulti': return s.items.map(i => this.genStmt(i)).join('\n');
       case 'var': {
         const parts = [y];
         for (const v of s.vars) {
@@ -683,7 +762,7 @@ class Gen {
         }
         if (CONSTS[n.name]) return { c: String(CONSTS[n.name][0]), t: CONSTS[n.name][1] };
         if (SERIALS.has(n.name)) return { c: `$.${n.name}`, t: 'Serial' };
-        if (this.funcs.has(n.name)) return { c: jsName(n.name), t: 'fn' };
+        if (this.funcs.has(n.name)) return { c: this.funcs.get(n.name).js, t: 'fn' };
         this.e(`'${n.name}' no está declarado`, n.line);
       }
       case 'index': {
@@ -825,10 +904,9 @@ class Gen {
     const name = cal.name;
     // función definida por el usuario
     if (this.funcs.has(name)) {
-      const f = this.funcs.get(name);
-      if (n.args.length !== f.params.length) this.e(`'${name}' espera ${f.params.length} argumento(s) y recibe ${n.args.length}`, n.line);
-      const args = n.args.map((a, i) => {
-        const g = this.expr(a);
+      const gs0 = n.args.map(a => this.expr(a));
+      const f = this.resolveOverload(name, gs0, n.line);
+      const args = gs0.map((g, i) => {
         if (f.refs[i]) {
           if (!g.lval) this.e(`El argumento ${i + 1} de '${name}' se pasa por referencia y debe ser una variable`, n.line);
           if (g.t !== f.params[i]) this.e(`El argumento ${i + 1} de '${name}' se pasa por referencia: el tipo debe coincidir exactamente`, n.line);
@@ -836,7 +914,7 @@ class Gen {
         }
         return coerce(g.c, g.t, f.params[i]);
       });
-      return { c: `(yield* ${jsName(name)}(${args.join(',')}))`, t: f.ret };
+      return { c: `(yield* ${f.js}(${args.join(',')}))`, t: f.ret };
     }
     if (name === 'F' || name === 'PSTR') return this.expr(n.args[0]);
     const b = BUILTINS[name];

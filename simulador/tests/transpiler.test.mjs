@@ -80,8 +80,9 @@ test('referencias: el argumento debe ser una variable del mismo tipo', () => {
 test('arrays multidimensionales con inicialización anidada', () => {
   assert.equal(run('int s=0; for(int i=0;i<2;i++) for(int j=0;j<3;j++) s+=m[i][j]; Serial3.println(s); Serial3.println(m[1][2]);', { globals: 'int m[2][3] = {{1,2,3},{4,5}};' }), '15\r\n0\r\n');
 });
-test('struct y punteros siguen sin soportarse y lo dicen con la línea', () => {
+test('punteros, structs anidados y structs como parámetro siguen sin soportarse y lo dicen con la línea', () => {
   const hal = new ScriptedHal();
-  assert.throws(() => new SketchRunner('struct P { int x; };\nvoid setup(){}\nvoid loop(){}', hal), e => e instanceof CompileError && e.line === 1);
+  assert.throws(() => new SketchRunner('struct P { int x; };\nvoid f(P p){}\nvoid setup(){}\nvoid loop(){}', hal), e => e instanceof CompileError && e.line === 2);
+  assert.throws(() => new SketchRunner('struct P { int x; };\nstruct Q { P a; };\nvoid setup(){}\nvoid loop(){}', hal), e => e instanceof CompileError && e.line === 2);
   assert.throws(() => new SketchRunner('void setup(){}\nvoid loop(){ int *p; }', hal), e => e instanceof CompileError && e.line === 2);
 });

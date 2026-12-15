@@ -33,7 +33,7 @@ function avrize(src) {
 const INJ = [{ atUs: 300000, str: '75' }, { atUs: 2500000, str: '130' }];
 
 const SKETCHES = [...['modo1', 'modo2', 'modo3', 'modo4', 'modo4_', 'modo5', 'modo6'].map(m => [m, path.join(orig, `${m}.ino`)]),
-  ...['ext_enum', 'ext_ref', 'ext_array2d'].map(m => [m, path.join(here, 'cpp', 'sketches', `${m}.ino`)])];
+  ...['ext_enum', 'ext_ref', 'ext_array2d', 'ext_overload', 'ext_struct'].map(m => [m, path.join(here, 'cpp', 'sketches', `${m}.ino`)])];
 for (const [modo, file] of SKETCHES) {
   test(`equivalencia g++ vs transpilador: ${modo}`, { skip: !hasGpp && 'g++ no disponible' }, () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eq-'));
