@@ -13,7 +13,7 @@ export class Simulation {
     this.cfg = makeConfig(config);
     this.world = new World();
     this.plant = new Plant(this.cfg, this.world);
-    this.listeners = { serial: [], event: [], state: [] };
+    this.listeners = { serial: [], event: [], state: [], breakpoints: [] };
     this.hal = new SimHal(this.cfg, this.world, this.plant, {
       seed,
       onSerial: (n, s, t) => this._onSerial(n, s, t),
@@ -22,7 +22,7 @@ export class Simulation {
     this.seed = seed; this.lastTel = null;
     this.recorder = new Recorder(this);
     this.plant.onSubstep = t => this.recorder.advanceTo(t);
-    this.runner = null; this.source = ''; this.state = 'idle'; this.speed = 1;
+    this.breakpoints = new Set(); this.runner = null; this.source = ''; this.state = 'idle'; this.speed = 1;
     this.scenario = null; this.telemetry = []; this.lastSerialLine = ''; this._lineBuf = '';
     this.activeChallenge = null; this.challengeResult = null; this.error = null; this.line = 0;
     this.events = [];
@@ -55,6 +55,7 @@ export class Simulation {
     this.source = source;
     this.error = null;
     this.runner = new SketchRunner(source, this.hal, { cpuUsPerStatement: this.cfg['cpu.perStatement'], loopOverheadUs: 4 });
+    this.runner.setBreakpoints(this.breakpoints);
     this.reset();
   }
 
@@ -73,6 +74,11 @@ export class Simulation {
   _setState(s) { if (this.state !== s) { this.state = s; this.emit('state', s); } }
 
   run() { if (!this.runner) return; if (this.state === 'error' || this.state === 'finished') return; this._setState('running'); }
+  toggleBreakpoint(line) {
+    if (!this.breakpoints.delete(line)) this.breakpoints.add(line);
+    this.runner?.setBreakpoints(this.breakpoints); this.emit('breakpoints', [...this.breakpoints]);
+    return this.breakpoints.has(line);
+  }
   pause() { if (this.state === 'running') this._setState('paused'); }
   stop() { this.reset(); }
 
@@ -101,6 +107,10 @@ export class Simulation {
     if (this.state !== 'running' || !this.runner) return;
     const target = this.hal.t + wallSec * this.speed * 1e6;
     this._guard(() => { this.runner.runUntil(target, 60000 * Math.max(1, this.speed)); this.line = this.runner.line; });
+    if (this.runner.hitBreakpoint && this.state === 'running') {
+      this.emit('event', { t: this.hal.t, level: 'info', msg: `Punto de ruptura en la línea ${this.runner.hitBreakpoint}` });
+      this._setState('paused');
+    }
     if (this.runner.finished && this.state === 'running') this._setState('finished');
     this._evalChallenge();
   }

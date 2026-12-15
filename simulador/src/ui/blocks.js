@@ -19,17 +19,30 @@ const ind = (s, d) => s.split('\n').map(l => (l ? '  '.repeat(d) + l : l)).join(
 /** bloque = { type, p:{...}, kids:[], other:[] } */
 export function mk(type) { const b = BLOCKS[type]; const p = {}; for (const q of b.params) p[q.k] = q.def; return { type, p, kids: [], other: [] }; }
 
+// Identidad estable de cada bloque (para la correspondencia bloque ↔ línea de C++)
+const ids = new WeakMap(); let nextId = 1;
+export const blockId = b => { if (!ids.has(b)) ids.set(b, nextId++); return ids.get(b); };
+
 function genList(list, depth) {
   return list.map(b => {
     const d = BLOCKS[b.type];
     if (!d) return '';
-    if (d.container) return ind(d.code(b.p, genList(b.kids, 1), b.type === 'si' && b.other.length ? genList(b.other, 1) : ''), depth);
-    return ind(d.code(b.p), depth);
+    const tag = `/*@${blockId(b)}*/`;
+    if (d.container) return ind(tag + d.code(b.p, genList(b.kids, 1), b.type === 'si' && b.other.length ? genList(b.other, 1) : ''), depth);
+    return ind(tag + d.code(b.p), depth);
   }).filter(Boolean).join('\n');
 }
 
 /** Genera el sketch completo. `setup` se ejecuta una vez (al principio de loop con una bandera, como se haría a mano). */
-export function generate(prog) {
+export function generate(prog) { return generateWithMap(prog).code; }
+
+/** Como `generate`, pero devuelve también `map`: línea de C++ (1-based) → id del bloque que la originó. */
+export function generateWithMap(prog) {
+  const raw = generateRaw(prog), map = {};
+  const code = raw.split('\n').map((l, i) => l.replace(/\/\*@(\d+)\*\//g, (_, id) => { if (!(i + 1 in map)) map[i + 1] = Number(id); return ''; })).join('\n');
+  return { code, map };
+}
+function generateRaw(prog) {
   const once = prog.setup.length ? `\n  if (!hecho) {\n${genList(prog.setup, 2)}\n    hecho = true;\n  }` : '';
   return `// Generado desde bloques. Mismo C++ que se sube al Arduino Mega del robot real.
 int ENA = 10, IN1 = 9, IN2 = 8;
@@ -84,13 +97,19 @@ export class BlockEditor {
     sel.onchange = () => { if (sel.value) { this.prog.setup.push(mk(sel.value)); this.render(); } };
     this.root.querySelector('[data-list="setup"]').after(sel);
     this.root.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { this.prog.loop.push(mk(b.dataset.add)); this.render(); });
-    this.root.querySelector('[data-act="use"]').onclick = () => this.onGenerate(generate(this.prog));
+    this.root.querySelector('[data-act="use"]').onclick = () => { const g = generateWithMap(this.prog); this.map = g.map; this.mapSrc = g.code; this.onGenerate(g.code); };
+  }
+  /** Resalta el bloque que generó la línea `line` del C++ en ejecución (si el código actual viene de estos bloques). */
+  highlightLine(line) {
+    this.root.querySelectorAll('.bk-active').forEach(e => e.classList.remove('bk-active'));
+    const id = this.map && this.map[line];
+    if (id) this.root.querySelector(`[data-bk="${id}"]`)?.classList.add('bk-active');
   }
   _list(list, path) {
     return list.map((b, i) => this._block(b, list, i));
   }
   _block(b, list, i) {
-    const d = BLOCKS[b.type]; const el = document.createElement('div'); el.className = 'bk' + (d.container ? ' bk-c' : '');
+    const d = BLOCKS[b.type]; const el = document.createElement('div'); el.className = 'bk' + (d.container ? ' bk-c' : ''); el.dataset.bk = blockId(b);
     const head = document.createElement('div'); head.className = 'bk-h';
     head.append(Object.assign(document.createElement('span'), { textContent: d.label }));
     for (const q of d.params) {

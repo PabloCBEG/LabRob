@@ -17,9 +17,10 @@ class App {
   constructor() {
     this.sim = new Simulation(); this.examples = []; this.currentExample = null; this.dirty = false;
     this.log = new Log($('log'));
-    this.editor = new CodeEditor($('editor'), { onChange: () => { this.dirty = true; $('compileMsg').textContent = 'sin compilar'; $('compileMsg').className = 'hint'; } });
+    this.editor = new CodeEditor($('editor'), { onBreakpoint: n => this.sim.toggleBreakpoint(n), onChange: () => { this.dirty = true; $('compileMsg').textContent = 'sin compilar'; $('compileMsg').className = 'hint'; } });
     this.scene = new Scene3D($('viewport'), this.sim, { onSelectComponent: id => this.showInspector(id), onSelectObstacle: id => this.refreshObstacleFields(id) });
     this.panels = new Panels(this.sim, this);
+    this.sim.on('breakpoints', l => this.editor.setBreakpoints(l));
     this.scope = new Scope($('scope'), this.sim, { onLine: n => { if (n > 0) this.editor.setActiveLine(n); } });
     this._bindSim(); this._bindUi();
   }
@@ -93,6 +94,7 @@ class App {
     $('speedSel').onchange = e => { this.sim.speed = +e.target.value; };
     $('btnApply').onclick = () => { if (this.compile()) this.log.sys('ok', 'Programa cargado.'); };
     const showBlocks = on => { $('blocks').hidden = !on; $('editor').hidden = on; $('vwBlocks').classList.toggle('on', on); $('vwCode').classList.toggle('on', !on); };
+    this.editor.onActive = n => { const b = this.blocks; if (b) b.highlightLine(b.mapSrc === this.editor.value ? n : 0); };
     this.blocks = new BlockEditor($('blocks'), { onGenerate: txt => { this.editor.value = txt; showBlocks(false); if (this.compile()) this.log.sys('ok', 'Código generado desde bloques y cargado.'); } });
     $('vwCode').onclick = () => showBlocks(false); $('vwBlocks').onclick = () => showBlocks(true);
     $('btnReload').onclick = () => { if (this.currentText != null) { this.editor.value = this.currentText; this.compile(); } };

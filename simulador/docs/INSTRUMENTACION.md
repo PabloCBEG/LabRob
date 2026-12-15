@@ -26,3 +26,8 @@
 - La ventana «todo» y el zoom usan los datos en memoria (últimos 10 min virtuales como máximo).
 - Las distancias «medidas» son las del último disparo del programa; sin disparo valen «—».
 - El panel de propiedades/atajos y paneles reorganizables siguen en la hoja de ruta (fase 10).
+
+## Depuración (fase 8)
+
+- **Puntos de ruptura**: clic en el margen del editor (●). El generador cede cada línea *antes* de ejecutarla, así que la ejecución se pausa con esa sentencia aún sin ejecutar; «Ejecutar» continúa. Se conservan al recompilar. Límite: el depurador se detiene entre sentencias, no dentro de una ISR.
+- **Bloques ↔ C++**: al generar desde bloques se registra qué bloque originó cada línea; mientras el sketch se ejecuta se resalta el bloque activo (solo si el código del editor no se ha modificado a mano).

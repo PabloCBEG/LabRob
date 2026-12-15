@@ -53,3 +53,16 @@ test('lecturas perdidas: 0 no consume aleatorios; 1 descarta siempre', () => {
   const m = measure(w, { ...c, 'us.dropout': 1 }, pose, mountR(c), () => 0.0);
   assert.equal(m.status, 'perdida'); assert.equal(m.measDist, null);
 });
+
+import { Simulation } from '../src/sim/Simulation.js';
+test('punto de ruptura: pausa ANTES de ejecutar la línea y permite continuar', () => {
+  const src = 'int x = 0;\nvoid setup() {\n  x = 1;\n  x = 2;\n  x = 3;\n}\nvoid loop() { delay(10); }\n';
+  const sim = new Simulation(); sim.load(src);
+  sim.toggleBreakpoint(5);
+  sim.run(); sim.tick(0.5);
+  assert.equal(sim.state, 'paused'); assert.equal(sim.runner.hitBreakpoint, 5);
+  assert.equal(sim.runner.globals().x, 2);           // la línea 5 (x = 3) aún no se ha ejecutado
+  sim.run(); sim.tick(0.5);
+  assert.equal(sim.runner.globals().x, 3);
+  assert.equal(sim.toggleBreakpoint(5), false);      // alternar de nuevo lo quita
+});

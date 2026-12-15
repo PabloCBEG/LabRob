@@ -11,6 +11,7 @@ export class SketchRunner {
    * @param {object} hal    implementación de la HAL (SimHal, ScriptedHal...)
    * @param {object} opts   { cpuUsPerStatement, seed }
    */
+  breakpoints = new Set(); hitBreakpoint = 0;
   constructor(source, hal, opts = {}) {
     this.hal = hal;
     this.opts = { cpuUsPerStatement: 0, loopOverheadUs: 0, ...opts };
@@ -60,7 +61,12 @@ export class SketchRunner {
   /** Ejecuta hasta que el reloj virtual alcance `untilUs`, o se agote el presupuesto de sentencias. */
   runUntil(untilUs, maxStatements = 200000) {
     let n = 0;
-    while (this.hal.nowUs() < untilUs && n < maxStatements && !this.finished) { this.step(); n++; }
+    this.hitBreakpoint = 0;
+    while (this.hal.nowUs() < untilUs && n < maxStatements && !this.finished) {
+      const l = this.step(); n++;
+      // El generador cede la línea ANTES de ejecutarla: se detiene con la sentencia aún sin ejecutar.
+      if (l > 0 && this.breakpoints.has(l)) { this.hitBreakpoint = l; break; }
+    }
     return n;
   }
 
@@ -70,6 +76,9 @@ export class SketchRunner {
     do { r = this.step(); n++; } while (r !== -1 && !this.finished && n < maxStatements);
     return n;
   }
+
+  setBreakpoints(lines) { this.breakpoints = new Set(lines); }
+  toggleBreakpoint(line) { if (!this.breakpoints.delete(line)) this.breakpoints.add(line); return this.breakpoints.has(line); }
 
   globals() { return this.prog.getGlobals(); }
   setGlobal(name, v) { return this.prog.setGlobal(name, v); }

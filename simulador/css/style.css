@@ -95,3 +95,5 @@ table.vars td.t{color:#5ec2ff;font-family:var(--mono);font-size:11px}tr.chg td:l
 .siglist{position:absolute;bottom:100%;left:0;z-index:20;background:#101822;border:1px solid #2b3a4d;border-radius:6px;padding:6px;max-height:260px;overflow:auto;min-width:290px;display:flex;flex-direction:column;gap:2px;font-size:11px}
 .siglist label{display:flex;gap:6px;align-items:center}.siglist small{color:#7f8c9a}
 .scoperead{font:10.5px ui-monospace,monospace;color:#9fb1c6;padding:2px 6px;min-height:14px;max-height:34px;overflow:auto;border-top:1px solid #1b2533}
+
+.bk-active>.bk-h{outline:2px solid #ffd54a;background:#2d3a1b;border-radius:4px}
