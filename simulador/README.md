@@ -13,7 +13,7 @@ Requisitos: Node.js ≥ 18 (solo para el servidor estático y los tests; no hay 
 ```bash
 cd simulador
 node scripts/serve.mjs          # http://localhost:8080/   (otro puerto: node scripts/serve.mjs 9000)
-npm test                        # 70 pruebas (g++ es opcional: sin él se omite la equivalencia con el compilador real)
+npm test                        # 77 pruebas (g++ es opcional: sin él se omite la equivalencia con el compilador real)
 npm run sync-examples           # vuelve a copiar ../codigos/*/*.ino a examples/original/
 ```
 
@@ -35,7 +35,7 @@ Three.js está incluido en `vendor/` (sin CDN, funciona sin internet). Navegador
 Resumen para otra IA: [ESQUEMA_PARA_IA](docs/ESQUEMA_PARA_IA.md)
 
 Documentación: [Auditoría](docs/AUDITORIA.md) · [Arquitectura](docs/ARQUITECTURA.md) ·
-[Validación](docs/VALIDACION.md) · [Modelo físico](docs/MODELO_FISICO.md) · [Hoja de ruta](docs/HOJA_DE_RUTA.md) · [Guía del profesor](docs/GUIA_PROFESOR.md) · [Limitaciones y estado](docs/LIMITACIONES.md)
+[Validación](docs/VALIDACION.md) · [Instrumentación](docs/INSTRUMENTACION.md) · [Modelo físico](docs/MODELO_FISICO.md) · [Hoja de ruta](docs/HOJA_DE_RUTA.md) · [Guía del profesor](docs/GUIA_PROFESOR.md) · [Limitaciones y estado](docs/LIMITACIONES.md)
 
 ## Uso rápido
 1. Elige un escenario y un programa arriba (los `original/modoN` son los del robot real).

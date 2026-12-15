@@ -4,7 +4,8 @@ import { PARAM_DEFS, makeConfig } from '../sim/config.js';
 import { Scene3D } from './scene3d.js';
 import { CodeEditor } from './editor.js';
 import { BlockEditor } from './blocks.js';
-import { Panels, Log, drawScope } from './panels.js';
+import { Panels, Log } from './panels.js';
+import { Scope } from './scope.js';
 import { COMPONENTS } from './components.js';
 
 const $ = id => document.getElementById(id);
@@ -19,6 +20,7 @@ class App {
     this.editor = new CodeEditor($('editor'), { onChange: () => { this.dirty = true; $('compileMsg').textContent = 'sin compilar'; $('compileMsg').className = 'hint'; } });
     this.scene = new Scene3D($('viewport'), this.sim, { onSelectComponent: id => this.showInspector(id), onSelectObstacle: id => this.refreshObstacleFields(id) });
     this.panels = new Panels(this.sim, this);
+    this.scope = new Scope($('scope'), this.sim, { onLine: n => { if (n > 0) this.editor.setActiveLine(n); } });
     this._bindSim(); this._bindUi();
   }
 
@@ -170,7 +172,7 @@ class App {
       this.sim.tick(dt);
       if (this.sim.state === 'running' || this.sim.state === 'paused') this.editor.setActiveLine(this.sim.line);
       acc += dt; slow += dt;
-      if (acc > 0.1) { acc = 0; this.panels.update(); drawScope($('scope'), this.sim); this.updateChallengeBanner(); this.refreshObstacleFields(this.scene.selectedObstacle); }
+      if (acc > 0.1) { acc = 0; this.panels.update(); this.scope.draw(); this.updateChallengeBanner(); this.refreshObstacleFields(this.scene.selectedObstacle); }
       if (slow > 0.25) { slow = 0; this.panels.updateSlow(); }
       requestAnimationFrame(tick);
     };

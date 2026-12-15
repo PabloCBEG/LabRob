@@ -58,6 +58,7 @@ export class Plant {
     let left = us / 1e6;
     while (left > 1e-9) {
       const dt = Math.min(left, 0.001); left -= dt; this._step(dt);
+      if (this.onSubstep) this.onSubstep(this.t);   // el registrador muestrea aquí: valores correctos aunque un delay() largo avance muchos ms de golpe
     }
   }
   _step(dt) {

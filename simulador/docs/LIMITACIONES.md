@@ -48,3 +48,6 @@ Disponible con `model = 1` o con el perfil `datos1-dinamico`. Validado solo en a
 Añadidos con pruebas de equivalencia contra g++ (`tests/cpp/sketches/ext_*.ino`): `enum` de C (constantes consecutivas/explícitas, variables del tipo),
 parámetros por **referencia** (`int &x`, también elementos de array; el tipo debe coincidir) y **arrays multidimensionales** con inicialización anidada.
 Pendiente: punteros, `struct`, sobrecarga.
+
+## Instrumentación (fase 7)
+Implementada: registrador reproducible, CSV, paquete JSON, osciloscopio multiseñal con cursores, referencia superpuesta y sincronía con la línea (`INSTRUMENTACION.md`). No incluye todavía: errores PID como señal propia (se leen de la telemetría que imprima el programa), exportación de gráficos como imagen ni paneles reorganizables.

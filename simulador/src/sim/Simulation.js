@@ -3,6 +3,7 @@ import { World } from './World.js';
 import { Plant } from './Plant.js';
 import { SimHal } from './SimHal.js';
 import { makeConfig, PARAM_DEFS } from './config.js';
+import { Recorder, SIM_VERSION } from './recorder.js';
 import { SketchRunner, CompileError } from '../runtime/SketchRunner.js';
 import { getScenario, SCENARIOS } from './scenarios.js';
 import { DEG } from './geometry.js';
@@ -18,6 +19,9 @@ export class Simulation {
       onSerial: (n, s, t) => this._onSerial(n, s, t),
       onEvent: e => this.emit('event', e),
     });
+    this.seed = seed; this.lastTel = null;
+    this.recorder = new Recorder(this);
+    this.plant.onSubstep = t => this.recorder.advanceTo(t);
     this.runner = null; this.source = ''; this.state = 'idle'; this.speed = 1;
     this.scenario = null; this.telemetry = []; this.lastSerialLine = ''; this._lineBuf = '';
     this.activeChallenge = null; this.challengeResult = null; this.error = null; this.line = 0;
@@ -58,7 +62,7 @@ export class Simulation {
     const s = this.scenario?.start || { x: 0, y: 0, deg: 0 };
     this.world.obstacles.forEach(o => { o.x = o._x0; o.y = o._y0; });
     this.plant.reset({ x: s.x, y: s.y, th: s.deg * DEG });
-    this.hal.reset();
+    this.hal.reset(); this.recorder.clear(); this.recorder.dt = 0.01; this.lastTel = null;
     this.world.obstacles.forEach(o => o._poly || 0);
     this.world.update(0);
     if (this.runner) this.runner.reset();
@@ -118,6 +122,14 @@ export class Simulation {
     if (this.challengeResult.done) this.emit('event', { t: this.hal.t, level: 'ok', msg: `✔ Reto superado: ${this.activeChallenge.title}` });
   }
 
+  /** Paquete reproducible del experimento actual (metadatos + muestras). */
+  exportExperiment() { return this.recorder.toBundle(); }
+  /** Reproduce un paquete: mismo escenario, configuración, semilla y programa; devuelve la simulación (ejecutada `seconds` s virtuales). */
+  static replayExperiment(bundle, seconds) {
+    const m = bundle.meta; const s = new Simulation({ config: m.config, seed: m.semilla });
+    s.loadScenario(m.escenario); if (m.reto) s.setChallenge(m.reto); s.load(m.programa); s.run(); s.runVirtual(seconds ?? bundle.t[bundle.t.length - 1]);
+    return s;
+  }
   /** Escribe por el puerto serie del robot (lo que enviaría el móvil por Bluetooth) */
   sendSerial(text, n = 3) { this.hal.serialInject(n, text); }
 
@@ -130,7 +142,7 @@ export class Simulation {
       this.lastSerialLine = line;
       const cols = line.trim().split(/\s+/).map(Number);
       if (cols.length >= 5 && cols.every(x => Number.isFinite(x))) {
-        this.telemetry.push({ t: t / 1e6, cols }); if (this.telemetry.length > 4000) this.telemetry.shift();
+        this.lastTel = cols; this.telemetry.push({ t: t / 1e6, cols }); if (this.telemetry.length > 4000) this.telemetry.shift();
       }
     }
   }

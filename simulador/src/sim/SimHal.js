@@ -15,7 +15,7 @@ export class SimHal {
   setConfig(cfg) { this.cfg = cfg; this.plant.setConfig(cfg); }
 
   reset() {
-    this.t = 0;
+    this.t = 0; this.lastMeas = {};
     this.rand = mulberry32(this.seed);
     this.modes = {}; this.warned = new Set();
     this.rx = ['', '', '', '']; this.serialOn = [false, false, false, false];
@@ -128,6 +128,7 @@ export class SimHal {
     const mounts = sensorMounts(this.cfg);
     const m = measure(this.world, this.cfg, this.plant.pose, mounts[s.key], this.rand);
     m.t = this.t; s.last = m; s.count++;
+    (this.lastMeas ||= {})[s.key] = m.status === 'ok' ? m.measDist : NaN;
     const thr = this.cfg.eventThresholdCm ?? 25;
     const near = m.status === 'ok' && m.measDist < thr;
     if (near !== s.near) {
