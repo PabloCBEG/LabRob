@@ -81,7 +81,7 @@ export class Panels {
     const TN = { i16: 'int', u16: 'unsigned int', i32: 'long', u32: 'unsigned long', f32: 'float', str: 'String', bool: 'bool', i8: 'char', u8: 'byte' };
     for (const [k, v] of Object.entries(g)) { const ch = JSON.stringify(v) !== JSON.stringify(this.prevVars[k]); h += `<tr class="${ch ? 'chg' : ''}"><td>${esc(k)}</td><td class="t">${TN[meta.globals[k]?.type] || ''}</td><td>${esc(fmt(v))}</td></tr>`; }
     h += '</table>';
-    const loc = r.locals(); if (loc) { h += `<div class="group-title">Locales en ${esc(loc.fn)}()</div><table class="vars">`; for (const [k, v] of Object.entries(loc.vars)) h += `<tr><td>${esc(k)}</td><td class="t">${TN[meta.locals[loc.fn]?.[k]] || ''}</td><td>${esc(fmt(v))}</td></tr>`; h += '</table>'; }
+    for (const loc of r.frames().reverse()) { h += `<div class="group-title">Locales en ${esc(loc.fn)}()</div><table class="vars">`; for (const [k, v] of Object.entries(loc.vars)) h += `<tr><td>${esc(k)}</td><td class="t">${TN[meta.locals[loc.fn]?.[k]] || ''}</td><td>${esc(fmt(v))}</td></tr>`; h += '</table>'; }
     this.el.vars.innerHTML = h; this.prevVars = JSON.parse(JSON.stringify(g));
   }
 

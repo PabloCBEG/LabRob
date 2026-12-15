@@ -28,3 +28,6 @@ Las soluciones están en `examples/solutions/`. Todas se comprueban en `npm test
 
 ## De simulador a robot real
 Los programas son C++ de Arduino estándar: copia el código al IDE. Diferencias inevitables: ver `LIMITACIONES.md`.
+
+## Bloques
+Para alumnos que empiezan, la pestaña **Bloques** genera el mismo C++ (pines y rutinas idénticos a los ejemplos). Conviene que lo lean después de generarlo: es el puente hacia el `.ino` real.

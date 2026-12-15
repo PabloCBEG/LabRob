@@ -6,13 +6,13 @@
 - Cinemática diferencial con motores de 1.er orden, zona muerta, encoders por interrupción.
 - Sensor HC-SR04: cono, rango, eco perdido por incidencia, ruido configurable, tiempos de TRIG/eco.
 - 8 escenarios (6 didácticos + 2 de laboratorio), editor de obstáculos, retos con comprobación automática, 13 programas de ejemplo, 7 soluciones.
-- 39 pruebas automáticas.
+- Programación por bloques (`src/ui/blocks.js`): genera C++ con los mismos pines y rutinas `medir`/`ruedas` que los ejemplos; lo que se ejecuta es siempre ese C++ visible.
+- Inspector de variables locales de todas las funciones activas.
+- 43 pruebas automáticas.
 
 ## Pendiente (no implementado)
-- Programación por bloques.
 - Dinámica real (deslizamiento, inercia del chasis, par motor, caída de tensión de batería).
 - Modelo del módulo Bluetooth (solo la consola); latencia de Bluetooth.
-- Inspector de variables locales de funciones que no sean la activa.
 - Soporte de punteros, `struct`, referencias, `#define` con argumentos y librerías externas en el transpilador.
 - Calibración con datos reales de motores: `datos5.txt` tiene RPM = 0.
 
@@ -28,3 +28,9 @@ posición y apertura del sensor, y la rueda de apoyo. Todos están marcados en *
 - Los tiempos de CPU por sentencia son una estimación (`cpu.perStatement`).
 - `int` con desbordamiento: el transpilador emula 16 bits; g++ de escritorio puede diferir en casos límite.
 - Discrepancias foto ↔ código: ver `AUDITORIA.md`.
+
+## Suposiciones adoptadas para cerrar el desarrollo (a confirmar)
+1. Los parámetros mecánicos provisionales se mantienen tal cual (radio de rueda 3.25 cm, vía 13.5 cm, 150 rpm, zona muerta 45); se recalibran editándolos en *Parámetros*.
+2. Foto vs. código: se simulan **dos** sensores (el código manda) y el robot se trata como Arduino Mega.
+3. Los bloques solo cubren movimiento, espera, distancia (sensor derecho/frontal), condicional y repetición; no sustituyen al editor de C++.
+4. La equivalencia física no se declara: solo traducción de código (g++) y plausibilidad cualitativa (datos1).

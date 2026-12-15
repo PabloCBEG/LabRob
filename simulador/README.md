@@ -13,7 +13,7 @@ Requisitos: Node.js ≥ 18 (solo para el servidor estático y los tests; no hay 
 ```bash
 cd simulador
 node scripts/serve.mjs          # http://localhost:8080/   (otro puerto: node scripts/serve.mjs 9000)
-npm test                        # 39 pruebas (g++ es opcional: sin él se omite la equivalencia con el compilador real)
+npm test                        # 43 pruebas (g++ es opcional: sin él se omite la equivalencia con el compilador real)
 npm run sync-examples           # vuelve a copiar ../codigos/*/*.ino a examples/original/
 ```
 
@@ -40,4 +40,5 @@ Documentación: [Auditoría](docs/AUDITORIA.md) · [Arquitectura](docs/ARQUITECT
 2. **Ejecutar** (F5), **Pausa**, **Paso** (F10, una sentencia) o **loop()** (una iteración), **Reiniciar**.
 3. Vistas Orbital/Superior/Lateral/Frontal; modos Realista / Didáctico / Técnico; clic en un componente para ver su ficha.
 4. Pestañas: Sensores, Motores, Variables, Retos, Parámetros (cada uno marcado como `código`, `foto` o `provisional`).
-5. Activa «Editar obstáculos» para añadir, mover, rotar o borrar obstáculos.
+5. Pestaña **Bloques** (junto al editor): arma el programa con bloques y pulsa «Generar C++ y cargar».
+6. Activa «Editar obstáculos» para añadir, mover, rotar o borrar obstáculos.

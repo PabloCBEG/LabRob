@@ -56,3 +56,12 @@ test('el tiempo virtual avanza con delay()', () => {
   r.runOneLoop(); r.runOneLoop(); r.runOneLoop();
   assert.ok(hal.t >= 20000, `t=${hal.t}`);
 });
+
+test('frames(): variables locales de todas las funciones activas, también anidadas', () => {
+  const hal = new ScriptedHal();
+  const r = new SketchRunner('int f(int a){ int b = a*2; delay(1); return b; }\nvoid setup(){}\nvoid loop(){ int x = 5; int y = f(x); }', hal);
+  let found = null;
+  for (let i = 0; i < 40 && !found; i++) { r.step(); const fr = r.frames(); if (fr.length >= 2 && fr.some(f => f.fn === 'f' && 'b' in f.vars)) found = fr; }
+  assert.ok(found, 'no se vio la pila con loop() y f()');
+  assert.deepEqual(found.map(f => f.fn).slice(-2), ['loop', 'f']);
+});

@@ -32,8 +32,9 @@
 
   <main class="layout">
     <section class="pane code" id="paneCode">
-      <div class="pane-head"><b>Programa (.ino)</b><span class="hint" id="compileMsg"></span></div>
+      <div class="pane-head"><b>Programa (.ino)</b><span class="seg"><button id="vwCode" class="on">Código</button><button id="vwBlocks">Bloques</button></span><span class="hint" id="compileMsg"></span></div>
       <div id="editor" class="editor"></div>
+      <div id="blocks" class="blocks" hidden></div>
       <div class="pane-foot"><button id="btnApply" class="primary">Compilar y cargar</button><button id="btnReload">Restaurar ejemplo</button><span class="hint">El código es el mismo que se sube al robot real (Arduino Mega).</span></div>
     </section>
 

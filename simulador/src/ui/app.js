@@ -3,6 +3,7 @@ import { Simulation, SCENARIOS, CompileError } from '../sim/Simulation.js';
 import { PARAM_DEFS, makeConfig } from '../sim/config.js';
 import { Scene3D } from './scene3d.js';
 import { CodeEditor } from './editor.js';
+import { BlockEditor } from './blocks.js';
 import { Panels, Log, drawScope } from './panels.js';
 import { COMPONENTS } from './components.js';
 
@@ -89,6 +90,9 @@ class App {
     $('btnStop').onclick = () => { this.sim.stop(); this.log.sys('info', 'Robot y programa reiniciados.'); };
     $('speedSel').onchange = e => { this.sim.speed = +e.target.value; };
     $('btnApply').onclick = () => { if (this.compile()) this.log.sys('ok', 'Programa cargado.'); };
+    const showBlocks = on => { $('blocks').hidden = !on; $('editor').hidden = on; $('vwBlocks').classList.toggle('on', on); $('vwCode').classList.toggle('on', !on); };
+    this.blocks = new BlockEditor($('blocks'), { onGenerate: txt => { this.editor.value = txt; showBlocks(false); if (this.compile()) this.log.sys('ok', 'Código generado desde bloques y cargado.'); } });
+    $('vwCode').onclick = () => showBlocks(false); $('vwBlocks').onclick = () => showBlocks(true);
     $('btnReload').onclick = () => { if (this.currentText != null) { this.editor.value = this.currentText; this.compile(); } };
     $('scenarioSel').onchange = e => this.setScenario(e.target.value);
     $('exampleSel').onchange = e => this.loadExample(e.target.value);

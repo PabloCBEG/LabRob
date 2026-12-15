@@ -78,4 +78,6 @@ export class SketchRunner {
     const top = this.stack[this.stack.length - 1];
     return top ? { fn: top[0], vars: top[1]() } : null;
   }
+  /** variables locales de TODAS las funciones activas (de la más externa a la más interna) */
+  frames() { return this.stack.map(f => ({ fn: f[0], vars: f[1]() })); }
 }
