@@ -53,3 +53,11 @@ decaimiento de energía, freno vs rueda libre, convergencia respecto al paso, ef
 ## Resultado de la fase 2 (resumen honesto)
 Implementado y probado en aislamiento (10 pruebas de invariantes). Contrastado: en avance recto reproduce `datos1` igual de bien que el cinemático con parámetros interpretables;
 en guiñada (`datos2`) **falla** (deriva), por falta de identificación de la inercia/rozamiento de guiñada. Ver `VALIDACION.md → Fase 2`.
+
+## Suposiciones explícitas vigentes
+| Suposición | Dónde | Estado |
+|---|---|---|
+| Banda muerta de PWM ≈ 25/255 también en el modelo dinámico (`dynDeadband`) | perfil `dinamico-supuesto` | supuesto razonado por datos1; no medido |
+| Yaw: inercia de placa uniforme (0.0053 kg·m² con 0.9 kg), resistencia de guiñada 0.004 N·m | `config.js` | provisional / estimado |
+| Rodadura sin deslizamiento, sin asimetría de motores | modelo dinámico | simplificación; sin datos para refutarla |
+Ninguna se presenta como medida. Sustitúyanse al disponer de los ensayos de `VALIDACION.md`.

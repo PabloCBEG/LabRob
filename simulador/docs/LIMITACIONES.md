@@ -13,7 +13,7 @@
 ## Pendiente (no implementado)
 - Dinámica real (deslizamiento, inercia del chasis, par motor, caída de tensión de batería).
 - Modelo del módulo Bluetooth (solo la consola); latencia de Bluetooth.
-- Soporte de punteros, `struct`, referencias, `#define` con argumentos y librerías externas en el transpilador.
+- Soporte de punteros, `struct`/`class`, sobrecarga de funciones, `#define` con argumentos y librerías externas en el transpilador (siguen dando error de compilación con línea).
 - Calibración con datos reales de motores: `datos5.txt` tiene RPM = 0.
 
 ## Parámetros provisionales (no confirmados)
@@ -43,3 +43,8 @@ Hoja de ruta con el resto de fases: `HOJA_DE_RUTA.md`.
 
 ## Modelo dinámico (fase 2)
 Disponible con `model = 1` o con el perfil `datos1-dinamico`. Validado solo en avance recto. **La guiñada no está validada** y con los parámetros actuales deriva en `modo2` (ver `VALIDACION.md`).
+
+## Transpilador (fase 5, parcial)
+Añadidos con pruebas de equivalencia contra g++ (`tests/cpp/sketches/ext_*.ino`): `enum` de C (constantes consecutivas/explícitas, variables del tipo),
+parámetros por **referencia** (`int &x`, también elementos de array; el tipo debe coincidir) y **arrays multidimensionales** con inicialización anidada.
+Pendiente: punteros, `struct`, sobrecarga.

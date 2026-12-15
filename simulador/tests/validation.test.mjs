@@ -57,3 +57,8 @@ test('datos2: la guiñada del modelo dinámico NO está validada (limitación do
   const d2 = informe.casos.datos2.perfiles;
   assert.ok(d2['dinamico-calibrado(datos1)'].global.mediana_abs_cm > d2['calibrado(datos1)'].global.mediana_abs_cm, 'si esto deja de cumplirse, actualizar VALIDACION.md');
 });
+
+test('datos2: el perfil dinámico con banda muerta supuesta es estable y comparable al cinemático calibrado (mediana)', () => {
+  const d2 = informe.casos.datos2.perfiles, a = d2['dinamico-supuesto'].global, b = d2['calibrado(datos1)'].global;
+  assert.ok(a.mediana_abs_cm < 2 * b.mediana_abs_cm && a.mae_cm < 1.5 * b.mae_cm, JSON.stringify(a));
+});

@@ -76,3 +76,16 @@ vacío ≈ 159 rpm, τc ≈ 0.0019 N·m, masa efectiva ≈ 0.40 kg.
 - **El modelo dinámico NO generaliza a datos2 (guiñada).** `modo2.ino` corrige el ángulo φ con un pulso saturado a 255 en **una sola rueda** (`control(phi)` usa `setpoint = 100`, lo que satura la salida). El modelo cinemático apenas llega a actuar (su zona muerta y el redondeo a cm de la lectura dejan `phi == 0` casi siempre), pero con la zona muerta pequeña del dinámico las correcciones sí actúan y el robot simulado deriva en guiñada (≈ 28° en 20 s), mientras que el real permanece alineado.
 - Causa probable: la inercia y el rozamiento de guiñada (raspado de la rueda de apoyo, adherencia lateral) no están identificados — datos1 no excita la guiñada. Un ensayo de **respuesta de guiñada a un pulso de PWM en una sola rueda** (con registro de ángulo) lo resolvería.
 - Por tanto: el modelo dinámico es **útil para avance recto/frenado**; **no debe usarse todavía para análisis de giros** con parámetros por defecto. El predeterminado sigue siendo el cinemático.
+
+### Suposición adoptada para continuar sin nuevos ensayos (perfil `dinamico-supuesto`)
+Se pidió avanzar con suposiciones razonables. La suposición es: **el robot real tiene una banda muerta de PWM ≈ 25/255** (la identificada para el cinemático; los datos muestran el robot parado con PWM ≤ 19)
+y el dinámico la incorpora de forma explícita (`dynDeadband = 1`, no emergente). Con rpm de vacío y masa reajustados a datos1:
+
+| Caso | Perfil | MAE | Mediana | RMSE |
+|---|---|---|---|---|
+| datos1 (ajuste) | dinámico + banda muerta supuesta | 4.64 | 3.0 | 7.84 |
+| datos2 (contraste) | dinámico + banda muerta supuesta | 17.7 | 5.0 | 129 |
+Resultado: **estable** en datos2 y comparable al cinemático calibrado (mediana 5.0 vs 4.8 cm), pero **peor en datos1** (MAE 4.64 vs 2.56/3.02).
+Cautelas: (1) la masa efectiva quedó en el límite inferior del ajuste (0.2 kg): no es una masa creíble; (2) la banda muerta puede estar *enmascarando* la
+sensibilidad de la guiñada que vimos con el perfil sin banda muerta (el control de `modo2` actúa con pulsos de 255 en una rueda), no resolviéndola; (3) sigue sin haber datos de guiñada.
+Con un ajuste a Coulomb «típico» (0.012 N·m) el dinámico no ajusta datos1 (MAE 5.7, RMSE 8.7): descartado.

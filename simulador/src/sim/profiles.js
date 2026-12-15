@@ -27,5 +27,12 @@ export const PERFIL_DATOS1_DIN = {
     robotMass: { valor: 0.3976, unidad: 'kg', origen: 'medido-indirecto', nota: 'efectivo; pesar el robot real para contrastar' },
   },
 };
+// SUPUESTO (no medido): modelo dinámico con banda muerta de PWM explícita (25.3/255, la identificada para el cinemático con datos1).
+// Motivo: con el par de Coulomb ajustado (≈0) el dinámico puro no reproduce la zona muerta que muestra el robot real (parado con PWM ≤ 19).
+// rpm de vacío y masa efectiva reajustados con datos1 (validation/fit_dinamico.mjs, TAUC=0.0019 DB=25.3). La masa quedó en el límite inferior del ajuste (0.2 kg): poco creíble como masa real.
+export const PERFIL_DINAMICO_SUPUESTO = {
+  id: 'dinamico-supuesto', nombre: 'Dinámico con banda muerta supuesta (datos1)', fuente: 'datos1.txt + supuesto', origen: 'estimado',
+  config: { model: 1, dynDeadband: 1, motorDeadzone: 25.3, motorNoLoadRpm: 165.82, motorFrictionTorque: 0.0019, robotMass: 0.2045, yawInertia: 0.00532 },
+};
 PERFIL_DATOS1.nombre = 'Cinemático calibrado con datos1.txt';
-export const PROFILES = { datos1: PERFIL_DATOS1, 'datos1-dinamico': PERFIL_DATOS1_DIN };
+export const PROFILES = { datos1: PERFIL_DATOS1, 'datos1-dinamico': PERFIL_DATOS1_DIN, 'dinamico-supuesto': PERFIL_DINAMICO_SUPUESTO };

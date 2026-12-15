@@ -111,7 +111,9 @@ export class Plant {
   _stepDynamic(dt) {
     for (const s of ['R', 'L']) this._drive(s);   // actualiza modo/dirección/ciclo de trabajo de cada motor
     const P = this._dynP || (this._dynP = paramsFromConfig(this.cfg));
-    const inp = { R: this.motors.R, L: this.motors.L };
+    const db = this.cfg.dynDeadband ? this.cfg.motorDeadzone / 255 : 0;   // banda muerta del PWM (supuesto, ver MODELO_FISICO.md)
+    const adj = m => db > 0 ? { mode: m.mode, dir: m.dir, duty: Math.max(0, (m.duty - db) / (1 - db)) } : m;
+    const inp = { R: adj(this.motors.R), L: adj(this.motors.L) };
     const o = stepDynamic(this.dyn, P, inp, dt);
     this.dyn.v = o.v; this.dyn.w = o.w; this.dyn.tauR = o.tauR; this.dyn.tauL = o.tauL;
     this.motors.R.w = o.wR; this.motors.L.w = o.wL;

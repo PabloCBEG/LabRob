@@ -3,7 +3,9 @@
 // El resto (par de bloqueo, batería, inercias de rueda…) permanece provisional: NO identificable con estos datos.
 import { makeCase, replay, metrics } from './replay.mjs';
 const C1 = makeCase('datos1');
-export const toCfg = ([rpm, tauC, mass]) => ({ model: 1, motorNoLoadRpm: rpm, motorFrictionTorque: tauC, robotMass: mass });
+export const TAUC_FIJO = process.env.TAUC ? +process.env.TAUC : null;
+export const DB = process.env.DB ? { dynDeadband: 1, motorDeadzone: +process.env.DB } : {};
+export const toCfg = ([rpm, tauC, mass]) => ({ model: 1, ...DB, motorNoLoadRpm: rpm, motorFrictionTorque: TAUC_FIJO ?? tauC, robotMass: mass });
 const cost = x => { if (x[0] < 50 || x[0] > 600 || x[1] < 0.001 || x[1] > 0.06 || x[2] < 0.2 || x[2] > 3) return 1e3; return metrics(C1, replay(C1, toCfg(x)).simD).global.rmse_cm; };
 export function fit(x0 = [150, 0.01, 0.9], iters = 45) {
   let S = [x0, ...x0.map((v, i) => x0.map((w, j) => j === i ? w * 1.3 : w))].map(x => ({ x, f: cost(x) }));

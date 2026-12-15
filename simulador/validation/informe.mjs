@@ -3,8 +3,8 @@
 import fs from 'node:fs';
 import { makeCase, replay, metrics } from './replay.mjs';
 import { interp } from './datos.mjs';
-import { PERFIL_DATOS1, PERFIL_DATOS1_DIN } from '../src/sim/profiles.js';
-const perfiles = { defecto: {}, 'calibrado(datos1)': PERFIL_DATOS1.config, 'dinamico-calibrado(datos1)': PERFIL_DATOS1_DIN.config, 'dinamico-sin-calibrar': { model: 1 } };
+import { PERFIL_DATOS1, PERFIL_DATOS1_DIN, PERFIL_DINAMICO_SUPUESTO } from '../src/sim/profiles.js';
+const perfiles = { defecto: {}, 'calibrado(datos1)': PERFIL_DATOS1.config, 'dinamico-calibrado(datos1)': PERFIL_DATOS1_DIN.config, 'dinamico-supuesto': PERFIL_DINAMICO_SUPUESTO.config, 'dinamico-sin-calibrar': { model: 1 } };
 const out = { generado: 'determinista (semilla 1)', casos: {} };
 for (const name of ['datos1', 'datos2']) {
   const C = makeCase(name); out.casos[name] = { uso: name === 'datos1' ? 'AJUSTE (in-sample)' : 'CONTRASTE (fuera de muestra)', duracion_s: +C.real[C.real.length - 1].t.toFixed(1), perfiles: {} };

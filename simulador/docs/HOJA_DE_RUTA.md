@@ -22,7 +22,7 @@ Resultado de la auditoría (diciembre 2026). Prioridad = impacto en rigor físic
 | 2 | Especificación e implementación del modelo dinámico (`MODELO_FISICO.md`), selector cinemático/dinámico, perfiles | **hecha**; guiñada sin validar |
 | 3 | Identificar guiñada y asimetrías (requiere ensayo de pulso en una rueda y encoders válidos); deslizamiento y retardo de actuación solo si los datos lo justifican | **bloqueada por datos** |
 | 4 | Electrónica independiente (módulo `src/electronics/`): PWM, L298N, pines, encoders, alimentación; sensor configurable (cono, ecos múltiples, interferencia) | pendiente |
-| 5 | Transpilador: punteros/referencias/structs/enum/sobrecarga con tests de equivalencia g++ | pendiente |
+| 5 | Transpilador: enum, referencias y arrays multidimensionales **hechos** (equivalencia g++); punteros, struct y sobrecarga pendientes | **parcial** |
 | 6 | Visualización: encoders/indicadores, medidas, trayectorias, colisiones | pendiente |
 | 7 | Instrumentación: multiseñal, cursores, CSV, comparación de ejecuciones, registro de experimentos | pendiente |
 | 8 | Depuración: puntos de interrupción, correspondencia bloques↔código | pendiente |
