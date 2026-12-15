@@ -42,6 +42,9 @@ export class Simulation {
   loadScenario(idOrObj) {
     const sc = typeof idOrObj === 'string' ? getScenario(idOrObj) : idOrObj;
     this.scenario = sc;
+    if (this._scenarioRestore) this.setConfig(this._scenarioRestore);   // deshace el config del escenario anterior
+    this._scenarioRestore = null;
+    if (sc.config) { this._scenarioRestore = Object.fromEntries(Object.keys(sc.config).map(k => [k, this.cfg[k]])); this.setConfig(sc.config); }
     this.world.clear(); sc.build(this.world);
     if (sc.mount !== undefined) this.setConfig({ 'us.mount': sc.mount });
     this.activeChallenge = sc.challenges?.[0] || null;

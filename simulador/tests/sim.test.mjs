@@ -90,6 +90,9 @@ const SOLS = [
   ['e4', 'stop20', 'solutions/s04_detener_20cm.ino', 60],
   ['e5', 'sinchoque', 'solutions/s05_evitar.ino', 120],
   ['e6', 'laberinto', 'solutions/s06_laberinto.ino', 180],
+  ['l-ruido', 'stop30', 'solutions/s07_ruido.ino', 60],
+  ['l-inercia', 'frena', 'solutions/s08_frenado.ino', 40],
+  ['l-asimetria', 'recta', 'solutions/s09_recta.ino', 30],
 ];
 for (const [scn, ch, file, secs] of SOLS) {
   test(`reto ${scn}/${ch} superado por ${file}`, () => {
@@ -127,4 +130,18 @@ test('modo1 original en lab-frontal: se atasca cerca de 104-106 cm (como datos1.
   const med = dts[Math.floor(dts.length / 2)];
   assert.ok(med > 10 && med < 22, `dt mediano ${med} ms (real ~15)`);
   assert.equal(s.plant.collisions, 0);
+});
+
+// --- laboratorios avanzados: la plantilla ingenua NO supera el reto (si lo superase, el laboratorio no enseñaría nada) ---
+for (const [scn, ch, file, secs] of [['l-ruido', 'stop30', 'didactic/07_ruido.ino', 60], ['l-inercia', 'frena', 'didactic/08_frenado.ino', 40], ['l-asimetria', 'recta', 'didactic/09_recta.ino', 30]]) {
+  test(`laboratorio ${scn}: la plantilla ${file} no resuelve el reto`, () => {
+    const s = new Simulation(); s.loadScenario(scn); s.setChallenge(ch); s.load(ex(file)); s.run();
+    s.runVirtual(secs, { stopWhen: x => x.challengeResult?.done || x.challengeResult?.fail });
+    assert.ok(!s.challengeResult?.done, JSON.stringify(s.challengeResult));
+  });
+}
+test('la configuración de un laboratorio no se filtra al siguiente escenario', () => {
+  const s = new Simulation(); const n0 = s.cfg['us.noise'];
+  s.loadScenario('l-ruido'); assert.equal(s.cfg['us.dropout'], 0.25);
+  s.loadScenario('e1'); assert.equal(s.cfg['us.dropout'], 0); assert.equal(s.cfg['us.noise'], n0);
 });

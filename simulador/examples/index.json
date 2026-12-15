@@ -1,17 +1,100 @@
 {
   "programs": [
-    { "id": "original/modo1.ino", "group": "Programas originales del laboratorio (sin modificar)", "title": "modo1 · Control de distancia (PID, 1 sensor)", "note": "Escenario «Pared al frente». Referencia 100 cm; cambia la referencia enviando un número por Serial3." },
-    { "id": "original/modo2.ino", "group": "Programas originales del laboratorio (sin modificar)", "title": "modo2 · Distancia + orientación (2 sensores)", "note": "Escenario «Pared al frente»." },
-    { "id": "original/modo3.ino", "group": "Programas originales del laboratorio (sin modificar)", "title": "modo3 · Paralelo a la pared", "note": "Escenario «Pared a la derecha» (montaje lateral de sensores)." },
-    { "id": "original/modo4.ino", "group": "Programas originales del laboratorio (sin modificar)", "title": "modo4 · Seguimiento de pared a 50 cm", "note": "Escenario «Pared a la derecha». Envía por Serial3 otra distancia (p. ej. 80)." },
-    { "id": "original/modo4_.ino", "group": "Programas originales del laboratorio (sin modificar)", "title": "modo4_ · Variante del modo 4", "note": "Escenario «Pared a la derecha»." },
-    { "id": "original/modo5.ino", "group": "Programas originales del laboratorio (sin modificar)", "title": "modo5 · Control de velocidad de rueda (encoders)", "note": "Envía por Serial3 una velocidad en rpm (p. ej. 40). Escenario 1 (arena vacía)." },
-    { "id": "original/modo6.ino", "group": "Programas originales del laboratorio (sin modificar)", "title": "modo6 · Control de velocidad (variante)", "note": "Igual que modo5." },
-    { "id": "didactic/01_avanzar.ino", "group": "Ejemplos didácticos (misma API que el robot real)", "title": "01 · Avanzar y parar", "note": "Reto 1." },
-    { "id": "didactic/02_arco.ino", "group": "Ejemplos didácticos (misma API que el robot real)", "title": "02 · Ruedas independientes (arco)", "note": "Reto 2." },
-    { "id": "didactic/03_medir.ino", "group": "Ejemplos didácticos (misma API que el robot real)", "title": "03 · Medir distancias (HC-SR04)", "note": "Reto 3." },
-    { "id": "didactic/04_detener_20cm.ino", "group": "Ejemplos didácticos (misma API que el robot real)", "title": "04 · Detenerse a 20 cm", "note": "Reto 4." },
-    { "id": "didactic/05_evitar.ino", "group": "Ejemplos didácticos (misma API que el robot real)", "title": "05 · Evitar obstáculos", "note": "Reto 5." },
-    { "id": "didactic/06_laberinto.ino", "group": "Ejemplos didácticos (misma API que el robot real)", "title": "06 · Navegación autónoma (plantilla)", "note": "Reto 6." }
+    {
+      "id": "original/modo1.ino",
+      "group": "Programas originales del laboratorio (sin modificar)",
+      "title": "modo1 · Control de distancia (PID, 1 sensor)",
+      "note": "Escenario «Pared al frente». Referencia 100 cm; cambia la referencia enviando un número por Serial3."
+    },
+    {
+      "id": "original/modo2.ino",
+      "group": "Programas originales del laboratorio (sin modificar)",
+      "title": "modo2 · Distancia + orientación (2 sensores)",
+      "note": "Escenario «Pared al frente»."
+    },
+    {
+      "id": "original/modo3.ino",
+      "group": "Programas originales del laboratorio (sin modificar)",
+      "title": "modo3 · Paralelo a la pared",
+      "note": "Escenario «Pared a la derecha» (montaje lateral de sensores)."
+    },
+    {
+      "id": "original/modo4.ino",
+      "group": "Programas originales del laboratorio (sin modificar)",
+      "title": "modo4 · Seguimiento de pared a 50 cm",
+      "note": "Escenario «Pared a la derecha». Envía por Serial3 otra distancia (p. ej. 80)."
+    },
+    {
+      "id": "original/modo4_.ino",
+      "group": "Programas originales del laboratorio (sin modificar)",
+      "title": "modo4_ · Variante del modo 4",
+      "note": "Escenario «Pared a la derecha»."
+    },
+    {
+      "id": "original/modo5.ino",
+      "group": "Programas originales del laboratorio (sin modificar)",
+      "title": "modo5 · Control de velocidad de rueda (encoders)",
+      "note": "Envía por Serial3 una velocidad en rpm (p. ej. 40). Escenario 1 (arena vacía)."
+    },
+    {
+      "id": "original/modo6.ino",
+      "group": "Programas originales del laboratorio (sin modificar)",
+      "title": "modo6 · Control de velocidad (variante)",
+      "note": "Igual que modo5."
+    },
+    {
+      "id": "didactic/01_avanzar.ino",
+      "group": "Ejemplos didácticos (misma API que el robot real)",
+      "title": "01 · Avanzar y parar",
+      "note": "Reto 1."
+    },
+    {
+      "id": "didactic/02_arco.ino",
+      "group": "Ejemplos didácticos (misma API que el robot real)",
+      "title": "02 · Ruedas independientes (arco)",
+      "note": "Reto 2."
+    },
+    {
+      "id": "didactic/03_medir.ino",
+      "group": "Ejemplos didácticos (misma API que el robot real)",
+      "title": "03 · Medir distancias (HC-SR04)",
+      "note": "Reto 3."
+    },
+    {
+      "id": "didactic/04_detener_20cm.ino",
+      "group": "Ejemplos didácticos (misma API que el robot real)",
+      "title": "04 · Detenerse a 20 cm",
+      "note": "Reto 4."
+    },
+    {
+      "id": "didactic/05_evitar.ino",
+      "group": "Ejemplos didácticos (misma API que el robot real)",
+      "title": "05 · Evitar obstáculos",
+      "note": "Reto 5."
+    },
+    {
+      "id": "didactic/06_laberinto.ino",
+      "group": "Ejemplos didácticos (misma API que el robot real)",
+      "title": "06 · Navegación autónoma (plantilla)",
+      "note": "Reto 6."
+    },
+    {
+      "id": "didactic/07_ruido.ino",
+      "group": "Laboratorios avanzados (misma API que el robot real)",
+      "title": "07 · Robustez ante ruido (plantilla ingenua)",
+      "note": "Escenario «Lab · Robustez ante ruido». Lecturas perdidas = 0 cm."
+    },
+    {
+      "id": "didactic/08_frenado.ino",
+      "group": "Laboratorios avanzados (misma API que el robot real)",
+      "title": "08 · Inercia y frenado (plantilla)",
+      "note": "Escenario «Lab · Inercia y frenado». Prueba el freno IN1 = IN2."
+    },
+    {
+      "id": "didactic/09_recta.ino",
+      "group": "Laboratorios avanzados (misma API que el robot real)",
+      "title": "09 · Motores desiguales (plantilla)",
+      "note": "Escenario «Lab · Motores desiguales»."
+    }
   ]
 }
