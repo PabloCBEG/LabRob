@@ -106,7 +106,8 @@ class App {
     $('chkLabels').onchange = e => this.scene.setLabels(e.target.checked);
     $('chkBeams').onchange = e => this.scene.setBeams(e.target.checked);
     $('chkTrail').onchange = e => this.scene.setTrail(e.target.checked);
-    $('chkEdit').onchange = e => { this.scene.setEditMode(e.target.checked); $('editBar').hidden = !e.target.checked; if (!e.target.checked) this.scene.selectObstacle(null); };
+    $('chkMeasure').onchange = e => { if (e.target.checked && $('chkEdit').checked) { $('chkEdit').checked = false; $('chkEdit').onchange({ target: $('chkEdit') }); } this.scene.setMeasureMode(e.target.checked); };
+    $('chkEdit').onchange = e => { if (e.target.checked && $('chkMeasure').checked) { $('chkMeasure').checked = false; this.scene.setMeasureMode(false); } this.scene.setEditMode(e.target.checked); $('editBar').hidden = !e.target.checked; if (!e.target.checked) this.scene.selectObstacle(null); };
     $('btnClear').onclick = () => this.log.clear();
     $('fltSerial').onchange = e => this.log.setFilter('serial', e.target.checked); $('fltSys').onchange = e => this.log.setFilter('sys', e.target.checked);
     $('serialForm').onsubmit = e => { e.preventDefault(); const v = $('serialInput').value; if (!v) return; this.sim.sendSerial(v + ($('chkNL').checked ? '\n' : '')); this.log.sys('info', `→ Serial3: "${v}"`, this.sim.hal.t); $('serialInput').value = ''; };

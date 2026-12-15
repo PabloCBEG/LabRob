@@ -97,3 +97,5 @@ table.vars td.t{color:#5ec2ff;font-family:var(--mono);font-size:11px}tr.chg td:l
 .scoperead{font:10.5px ui-monospace,monospace;color:#9fb1c6;padding:2px 6px;min-height:14px;max-height:34px;overflow:auto;border-top:1px solid #1b2533}
 
 .bk-active>.bk-h{outline:2px solid #ffd54a;background:#2d3a1b;border-radius:4px}
+
+.measure-tag{position:absolute;transform:translate(-50%,-120%);background:#1b2430ee;color:#ffd54a;border:1px solid #ffd54a;border-radius:4px;padding:2px 6px;font:12px/1.2 ui-monospace,monospace;pointer-events:none;z-index:5}

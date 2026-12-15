@@ -52,6 +52,13 @@ export class Scene3D {
     this.hud = document.createElement('div'); this.hud.className = 'tech-hud'; this.hud.hidden = true; container.appendChild(this.hud);
 
     this.raycaster = new THREE.Raycaster();
+    // Herramienta de medición (dos clics en el suelo) e indicador de colisión
+    this.measureMode = false; this.measurePts = [];
+    this.measureLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xffd54a, depthTest: false }));
+    this.measureLine.renderOrder = 10; this.measureLine.visible = false; this.measureLine.frustumCulled = false; this.scene.add(this.measureLine);
+    this.measureTag = document.createElement('div'); this.measureTag.className = 'measure-tag'; this.measureTag.hidden = true; this.container.appendChild(this.measureTag);
+    this.hitRing = new THREE.Mesh(new THREE.RingGeometry(14, 16, 48), new THREE.MeshBasicMaterial({ color: 0xff3b30, side: THREE.DoubleSide, transparent: true, opacity: 0.8, depthTest: false }));
+    this.hitRing.rotation.x = -Math.PI / 2; this.hitRing.position.y = 0.3; this.hitRing.renderOrder = 9; this.hitRing.visible = false; this.scene.add(this.hitRing);
     this._worldVersion = -1; this.obstacleMeshes = new Map(); this.zoneLabels = [];
     this.rebuildRobot();
     this._bindPointer();
@@ -244,6 +251,24 @@ export class Scene3D {
     if (!silent) this.onSelectComponent(id);
   }
   selectObstacle(id, silent = false) { this.selectedObstacle = id; this._applySelectionVisual(); if (!silent) this.onSelectObstacle(id); }
+  setMeasureMode(v) {
+    this.measureMode = v; this.measurePts = []; this.measureLine.visible = false; this.measureTag.hidden = true;
+    this.renderer.domElement.style.cursor = v ? 'crosshair' : (this.editMode ? 'crosshair' : '');
+  }
+  _measureClick(ev) {
+    const p = this._floorPoint(ev); if (!p) return;
+    if (this.measurePts.length >= 2) this.measurePts = [];
+    this.measurePts.push(p.clone().setY(0.4));
+    if (this.measurePts.length === 2) {
+      const [a, b] = this.measurePts; this.measureLine.geometry.setFromPoints([a, b]); this.measureLine.visible = true;
+    } else this.measureLine.visible = false;
+  }
+  /** Distancia (cm) y ángulo (°, 0 = +x del mundo) entre los dos puntos medidos, o null. */
+  get measurement() {
+    if (this.measurePts.length < 2) return null;
+    const [a, b] = this.measurePts, dx = b.x - a.x, dy = -(b.z - a.z);
+    return { dist: Math.hypot(dx, dy), ang: Math.atan2(dy, dx) * 180 / Math.PI, dx, dy };
+  }
   setEditMode(v) { this.editMode = v; this.renderer.domElement.style.cursor = v ? 'crosshair' : ''; }
 
   _ndc(ev) { const r = this.renderer.domElement.getBoundingClientRect(); return new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1); }
@@ -280,7 +305,7 @@ export class Scene3D {
     const end = ev => { if (this.drag) { this.drag = null; this.controls.enabled = true; try { el.releasePointerCapture(ev.pointerId); } catch (e) { /* */ } } };
     el.addEventListener('pointerup', ev => {
       end(ev);
-      if (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) < 5 && !this.editMode) this._pickRobot(ev);
+      if (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) < 5) { if (this.measureMode) this._measureClick(ev); else if (!this.editMode) this._pickRobot(ev); }
     });
     el.addEventListener('pointercancel', end);
   }
@@ -311,6 +336,14 @@ export class Scene3D {
     poseRobot(this.model, p);
     this.model.group.updateMatrixWorld(true);
     this._updateBeams();
+    this.hitRing.visible = !!p.collided; if (p.collided) this.hitRing.position.set(p.pose.x, 0.3, -p.pose.y);
+    const m = this.measurement;
+    if (m) {
+      const a = this.measurePts[0], b = this.measurePts[1], mid = a.clone().add(b).multiplyScalar(0.5).setY(3).project(this.camera);
+      const r = this.renderer.domElement.getBoundingClientRect();
+      this.measureTag.hidden = mid.z > 1; this.measureTag.style.left = ((mid.x + 1) / 2 * r.width) + 'px'; this.measureTag.style.top = ((1 - mid.y) / 2 * r.height) + 'px';
+      this.measureTag.textContent = `${m.dist.toFixed(1)} cm · ${m.ang.toFixed(0)}°`;
+    } else this.measureTag.hidden = true;
     if (this.follow) {
       const t = new THREE.Vector3(p.pose.x, 4, -p.pose.y); const d = t.clone().sub(this.controls.target);
       this.controls.target.add(d); this.camera.position.add(d);
